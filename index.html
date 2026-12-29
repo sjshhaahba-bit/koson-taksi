@@ -15,18 +15,17 @@
         .screen.active { display: flex; }
         #map { flex: 1; width: 100%; background: #e5e3df; position: relative; }
         .gps-btn { position: absolute; right: 15px; bottom: 20px; z-index: 999; background: #fff; border: none; width: 45px; height: 45px; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.3); font-size: 20px; }
-        .sheet { background: #fff; padding: 14px; border-radius: 20px 20px 0 0; box-shadow: 0 -4px 15px rgba(0,0,0,0.1); z-index: 1000; max-height: 58vh; overflow-y: auto; }
-        .p-box { background: #f1f2f6; padding: 9px 12px; border-radius: 10px; margin-bottom: 7px; font-size: 13px; display: flex; justify-content: space-between; }
-        .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
-        .chip { background: #dfe4ea; border: none; padding: 6px 12px; border-radius: 15px; font-size: 12px; white-space: nowrap; font-weight: bold; }
-        .tariffs { display: flex; gap: 10px; margin-bottom: 8px; }
-        .tariff { flex: 1; border: 2px solid #dfe4ea; border-radius: 12px; padding: 8px; text-align: center; }
+        .sheet { background: #fff; padding: 16px; border-radius: 20px 20px 0 0; box-shadow: 0 -4px 15px rgba(0,0,0,0.1); z-index: 1000; }
+        .p-box { background: #f1f2f6; padding: 11px 12px; border-radius: 10px; margin-bottom: 10px; font-size: 14px; }
+        .tariffs { display: flex; gap: 8px; margin-bottom: 10px; }
+        .tariff { flex: 1; border: 2px solid #dfe4ea; border-radius: 12px; padding: 9px 4px; text-align: center; cursor: pointer; }
         .tariff.active { border-color: #f1c40f; background: #fffdf0; }
-        .t-cost { font-size: 16px; font-weight: bold; color: #27ae60; }
-        input, select { width: 100%; padding: 11px; border: 1px solid #ced6e0; border-radius: 10px; font-size: 15px; margin-bottom: 8px; }
-        .btn-main { width: 100%; padding: 14px; background: #f1c40f; color: #000; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .t-cost { font-size: 14px; font-weight: bold; color: #27ae60; margin-top: 3px; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #ced6e0; border-radius: 10px; font-size: 16px; margin-bottom: 10px; }
+        .btn-main { width: 100%; padding: 15px; background: #f1c40f; color: #000; border: none; border-radius: 12px; font-size: 17px; font-weight: bold; cursor: pointer; }
         .d-panel { background: #121212; color: #fff; padding: 15px; flex: 1; overflow-y: auto; }
         .card { background: #1e1e1e; border-radius: 15px; padding: 15px; margin-bottom: 12px; }
+        .order-popup { background: #27ae60; color: #fff; padding: 16px; border-radius: 15px; margin-bottom: 15px; display: none; border: 3px solid #f1c40f; }
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; align-items: center; justify-content: center; padding: 15px; }
         .modal-box { background: #fff; color: #222; padding: 20px; border-radius: 15px; width: 100%; max-width: 360px; }
     </style>
@@ -43,33 +42,32 @@
         <button class="gps-btn" onclick="findMyLocation()">📍</button>
     </div>
     <div class="sheet">
-        <div class="p-box">
-            <span id="fromText">🟢 Qayerdan: <b>Joylashuv aniqlanmoqda...</b></span>
-            <span style="color:#0984e3; font-size:12px;" onclick="resetPoints()">Tozalash</span>
+        <div id="orderStatusBox" style="display:none; background:#e8f8f5; border:2px solid #27ae60; padding:12px; border-radius:12px; margin-bottom:10px; text-align:center;">
+            <div id="orderStatusText" style="font-weight:bold; color:#1e8449; font-size:15px;">⏳ Eng yaqin haydovchi qidirilmoqda...</div>
+            <button class="btn-main" style="background:#e74c3c; color:#fff; margin-top:8px; padding:10px;" onclick="cancelOrder()">❌ ZAKAZNI BEKOR QILISH</button>
         </div>
-        <div class="p-box">
-            <span id="toText">🔴 Qayerga: <b>Xaritadan yoki pastdan tanlang</b></span>
-        </div>
-        <div class="chips">
-            <button class="chip" onclick="setDest(39.0375, 65.5850, 'Koson Bozor')">🛒 Koson Bozor</button>
-            <button class="chip" onclick="setDest(39.0432, 65.5785, 'Vokzal')">🚆 Vokzal</button>
-            <button class="chip" onclick="setDest(39.0310, 65.5920, 'Kasalxona')">🏥 Kasalxona</button>
-            <button class="chip" onclick="setDest(39.0550, 65.5600, 'Pudina')">🏘 Pudina</button>
-            <button class="chip" onclick="setDest(39.0180, 65.6100, 'Guvalak')">🏘 Guvalak</button>
-        </div>
-        <div class="tariffs">
-            <div class="tariff active" id="tEco" onclick="selectTariff('eco')">
-                <div style="font-size:13px; font-weight:bold;">🚗 Ekonom</div>
-                <div class="t-cost" id="ecoPrice">6 000 so'm</div>
+
+        <div id="orderFormBox">
+            <div class="p-box">
+                <span id="fromText">🟢 Turgan joyingiz: <b>Aniqlanmoqda...</b></span>
             </div>
-            <div class="tariff" id="tComf" onclick="selectTariff('comf')">
-                <div style="font-size:13px; font-weight:bold;">🚘 Komfort</div>
-                <div class="t-cost" id="comfPrice">8 000 so'm</div>
+            <div class="tariffs">
+                <div class="tariff active" id="tEco" onclick="selectTariff('eco')">
+                    <div style="font-size:13px; font-weight:bold;">🚗 Ekonom</div>
+                    <div class="t-cost">6 000 dan</div>
+                </div>
+                <div class="tariff" id="tComf" onclick="selectTariff('comf')">
+                    <div style="font-size:13px; font-weight:bold;">🚘 Komfort</div>
+                    <div class="t-cost">8 000 dan</div>
+                </div>
+                <div class="tariff" id="tCargo" onclick="selectTariff('cargo')">
+                    <div style="font-size:13px; font-weight:bold;">🚚 Labo/Damas</div>
+                    <div class="t-cost">15 000 dan</div>
+                </div>
             </div>
+            <input type="tel" id="clientPhone" placeholder="Telefon raqamingiz (+998...)" />
+            <button class="btn-main" onclick="sendOrder()">🚕 CHAQIRISH</button>
         </div>
-        <input type="tel" id="clientPhone" placeholder="Telefon raqamingiz (+998...)" />
-        <button class="btn-main" onclick="sendOrder()">🚕 TAKSI CHAQIRISH (<span id="distBadge">0 km</span>)</button>
-                <button class="btn-main" id="cancelBtn" style="background:#e74c3c; color:#fff; display:none; margin-top:6px;" onclick="cancelOrder()">❌ ZAKAZNI BEKOR QILISH</button>
 
         <div style="text-align:center; margin-top:8px;">
             <span style="font-size:12px; color:#e74c3c; text-decoration:underline; cursor:pointer;" onclick="openModal('rateModal')">⭐ Safarni baholash / Shikoyat</span>
@@ -81,36 +79,56 @@
     <div class="d-panel">
         <div id="driverAuth" class="card">
             <h3 style="margin-top:0; color:#f1c40f;">🚕 Haydovchi kabineti</h3>
-            <p style="font-size:13px; color:#ccc;">Ishlash uchun avval ro‘yxatdan o‘ting va admin ruxsatini oling:</p>
+            <p style="font-size:13px; color:#ccc;">Mashina turini tanlang va ma'lumotlaringizni kiriting:</p>
+            <select id="dType">
+                <option value="eco">🚗 Yengil mashina (Ekonom)</option>
+                <option value="comf">🚘 Yengil mashina (Komfort)</option>
+                <option value="cargo">🚚 Yuk tashish (Labo / Damas)</option>
+            </select>
             <input type="text" id="dName" placeholder="Ismingiz" />
             <input type="tel" id="dPhone" placeholder="Telefon raqamingiz (+998...)" />
-            <input type="text" id="dCar" placeholder="Mashina va raqami (Oq Cobalt 70 A 123 AA)" />
+            <input type="text" id="dCar" placeholder="Mashina va raqami (Oq Labo 70 A 123 AA)" />
             <button class="btn-main" style="background:#2ecc71;" onclick="registerDriver()">📩 Admin ruxsatiga yuborish</button>
             <hr style="border-color:#333; margin:15px 0;">
             <input type="number" id="dCode" placeholder="Admin bergan 4 xonali kod" />
-            <button class="btn-main" onclick="loginDriver()">🔓 Tizimga kirish</button>
+            <button class="btn-main" onclick="loginDriver()">🔓 Liniyaga chiqish</button>
         </div>
 
-        <div id="driverWork" style="display:none; text-align:center;">
-            <div id="autoStatus" style="background:#2c3e50; padding:10px; border-radius:10px; color:#00d2ff; font-weight:bold; margin-bottom:12px;">
-                🔊 Avtomatik rejim yoqildi (Hech narsa bosmang)
+        <div id="driverWork" style="display:none;">
+            <div id="incomingOrderBox" class="order-popup">
+                <div id="orderPriorityBadge" style="background:#f1c40f; color:#000; display:inline-block; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:bold; margin-bottom:6px;">⚡ ENG YAQIN ZAKAZ</div>
+                <div style="font-size:17px; font-weight:bold;" id="incOrderTitle">Yangi buyurtma!</div>
+                <div style="font-size:14px; margin:6px 0;" id="incOrderDetails"></div>
+                <button class="btn-main" style="background:#fff; color:#000; margin-top:6px;" onclick="acceptOrder()">✅ ZAKAZNI OLISH</button>
             </div>
-            <div class="card">
-                <div style="color:#aaa; font-size:13px;">JAMI HISOBLANGAN SUMMA</div>
-                <div style="font-size:44px; font-weight:bold; color:#2ecc71; margin:10px 0;" id="totalPrice">6 000 so'm</div>
-                <div style="display:flex; justify-content:space-around; margin-top:15px;">
-                    <div style="background:#2c2c2c; padding:12px; border-radius:10px; width:45%;">
-                        <div style="font-size:22px; font-weight:bold; color:#f1c40f;" id="distance">0.00 km</div>
-                        <div style="font-size:12px; color:#aaa;">Yurilgan yo‘l</div>
-                    </div>
-                    <div style="background:#2c2c2c; padding:12px; border-radius:10px; width:45%;">
-                        <div style="font-size:22px; font-weight:bold; color:#f1c40f;" id="waitTime">00:00</div>
-                        <div style="font-size:12px; color:#aaa;">Ojidaniya (3 daq bepul)</div>
-                    </div>
+
+            <div id="activeOrderCard" class="card" style="display:none; border:2px solid #2ecc71;">
+                <div style="color:#2ecc71; font-weight:bold; margin-bottom:5px;">🟢 SIZNING AKTIV BUYURTMANGIZ:</div>
+                <div id="activeOrderInfo" style="font-size:14px; line-height:1.5;"></div>
+                <a id="activeMapLink" href="#" target="_blank" style="display:inline-block; background:#3498db; color:#fff; padding:8px 12px; border-radius:8px; text-decoration:none; font-size:13px; margin-top:8px;">🗺 Mijoz lokatsiyasini ochish</a>
+            </div>
+
+            <div style="text-align:center;">
+                <div id="autoStatus" style="background:#2c3e50; padding:10px; border-radius:10px; color:#00d2ff; font-weight:bold; margin-bottom:12px;">
+                    🔊 Liniyadasiz — Zakaz kutilmoqda...
                 </div>
-                <div style="margin-top:12px; font-size:13px; color:#888;">Tezlik: <span id="speed">0</span> km/soat</div>
+                <div class="card">
+                    <div style="color:#aaa; font-size:13px;">TAKSOMETR SUMMASI</div>
+                    <div style="font-size:42px; font-weight:bold; color:#2ecc71; margin:8px 0;" id="totalPrice">6 000 so'm</div>
+                    <div style="display:flex; justify-content:space-around; margin-top:12px;">
+                        <div style="background:#2c2c2c; padding:10px; border-radius:10px; width:45%;">
+                            <div style="font-size:20px; font-weight:bold; color:#f1c40f;" id="distance">0.00 km</div>
+                            <div style="font-size:12px; color:#aaa;">Yurilgan yo‘l</div>
+                        </div>
+                        <div style="background:#2c2c2c; padding:10px; border-radius:10px; width:45%;">
+                            <div style="font-size:20px; font-weight:bold; color:#f1c40f;" id="waitTime">00:00</div>
+                            <div style="font-size:12px; color:#aaa;">Ojidaniya (3 daq bepul)</div>
+                        </div>
+                    </div>
+                    <div style="margin-top:10px; font-size:13px; color:#888;">Tezlik: <span id="speed">0</span> km/soat</div>
+                </div>
+                <button class="btn-main" style="background:#e74c3c; color:#fff;" onclick="finishAndReset()">✅ Safarni yakunlash va Nollash</button>
             </div>
-            <button class="btn-main" style="background:#e74c3c; color:#fff;" onclick="finishAndReset()">✅ Safarni yakunlash va Nollash</button>
         </div>
     </div>
 </div>
@@ -135,6 +153,7 @@
     const BOT_TOKEN = "9202966596:AAHZ8Edd_zVDRDgxaX6wH2cV_14RwujGJd0";
     const ADMIN_ID = "1801329301";
     const VALID_CODES = ["1001", "1002", "1003", "1004", "1005", "1006", "1007", "1008", "1009", "1010"];
+    const CHANNEL = "koson_taksi_dispatch_uz_2026";
 
     var cssLink = document.createElement('link');
     cssLink.rel = 'stylesheet';
@@ -146,8 +165,10 @@
     jsScript.onload = initMap;
     document.body.appendChild(jsScript);
 
-    var map = null, pointA = null, pointB = null, markerA = null, markerB = null;
-    var selectedTariff = 'eco', currentKm = 0, destName = "Xaritadagi nuqta", isDriverMode = false;
+    var map = null, pointA = null, markerA = null;
+    var selectedTariff = 'eco', isDriverMode = false;
+    var myDriverLat = 39.0375, myDriverLon = 65.5850;
+    var currentOrderId = null, currentPendingOrder = null, takenOrders = {};
 
     function sendToTelegram(text) {
         fetch('https://api.telegram.' + 'org/bot' + BOT_TOKEN + '/sendMessage', {
@@ -157,6 +178,88 @@
         }).catch(function() {});
     }
 
+    function publishEvent(dataObj) {
+        fetch('https://ntfy.' + 'sh/' + CHANNEL, {
+            method: 'POST',
+            body: JSON.stringify(dataObj)
+        }).catch(function() {});
+    }
+
+    function startListening() {
+        var es = new EventSource('https://ntfy.' + 'sh/' + CHANNEL + '/sse');
+        es.onmessage = function(e) {
+            try {
+                var wrapper = JSON.parse(e.data);
+                if (!wrapper.message) return;
+                var msg = JSON.parse(wrapper.message);
+
+                if (msg.type === 'NEW_ORDER' && isDriverMode && localStorage.getItem('koson_driver_ok') === 'yes') {
+                    if (takenOrders[msg.orderId]) return;
+                    var myType = localStorage.getItem('koson_driver_type') || 'eco';
+                    if (msg.tariffCode === 'cargo' && myType !== 'cargo') return;
+                    if (msg.tariffCode !== 'cargo' && myType === 'cargo') return;
+
+                    var distToClient = getDistanceKm(myDriverLat, myDriverLon, msg.lat, msg.lon);
+                    if (distToClient <= 2.5) {
+                        showOrderToDriver(msg, true, distToClient);
+                    } else {
+                        setTimeout(function() {
+                            if (!takenOrders[msg.orderId]) {
+                                showOrderToDriver(msg, false, distToClient);
+                            }
+                        }, 20000);
+                    }
+                }
+
+                if (msg.type === 'ORDER_TAKEN') {
+                    takenOrders[msg.orderId] = true;
+                    if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
+                        document.getElementById('incomingOrderBox').style.display = 'none';
+                    }
+                    if (!isDriverMode && currentOrderId === msg.orderId) {
+                        document.getElementById('orderStatusText').innerHTML = "✅ Haydovchi topildi! Mashina: <b>" + msg.driverCar + "</b><br>Tel: <b>" + msg.driverPhone + "</b>";
+                        speak("Haydovchi topildi, mashina yo'lga chiqdi");
+                    }
+                }
+
+                if (msg.type === 'ORDER_CANCELLED') {
+                    takenOrders[msg.orderId] = true;
+                    if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
+                        document.getElementById('incomingOrderBox').style.display = 'none';
+                        speak("Mijoz buyurtmani bekor qildi");
+                    }
+                }
+            } catch (err) {}
+        };
+    }
+    startListening();
+
+    function showOrderToDriver(order, isNearest, distKm) {
+        if (takenOrders[order.orderId]) return;
+        currentPendingOrder = order;
+        document.getElementById('incomingOrderBox').style.display = 'block';
+        document.getElementById('orderPriorityBadge').innerText = isNearest ? ("⚡ ENG YAQIN ZAKAZ (" + distKm.toFixed(1) + " km)") : "📢 UMUMIY ZAKAZ";
+        document.getElementById('incOrderTitle').innerText = order.tariff + " — " + order.price;
+        document.getElementById('incOrderDetails').innerText = "Mijoz telefoni: " + order.phone;
+        speak(isNearest ? "Yangi buyurtma keldi, siz eng yaqin haydovchisiz" : "Umumiy zakaz tushdi");
+    }
+
+    function acceptOrder() {
+        if (!currentPendingOrder) return;
+        var ord = currentPendingOrder;
+        takenOrders[ord.orderId] = true;
+        document.getElementById('incomingOrderBox').style.display = 'none';
+        var dCar = localStorage.getItem('koson_driver_car') || ("Kod " + localStorage.getItem('koson_driver_code'));
+        var dPhone = localStorage.getItem('koson_driver_phone') || "Admin orqali";
+
+        publishEvent({ type: 'ORDER_TAKEN', orderId: ord.orderId, driverCar: dCar, driverPhone: dPhone });
+        sendToTelegram("✅ ZAKAZ OLINDI!\nHaydovchi: " + dCar + " (" + dPhone + ")\nMijoz: " + ord.phone + "\nTarif: " + ord.tariff);
+
+        document.getElementById('activeOrderCard').style.display = 'block';
+        document.getElementById('activeOrderInfo').innerHTML = "📞 Mijoz: <b>" + ord.phone + "</b><br>🚗 Tarif: <b>" + ord.tariff + "</b>";
+        document.getElementById('activeMapLink').href = "https://maps.google." + "com/?q=" + ord.lat + "," + ord.lon;
+        speak("Buyurtma qabul qilindi, mijoz oldiga boring");
+    }
     function speak(text) {
         if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
@@ -186,23 +289,32 @@
     }
 
     function registerDriver() {
+        var dtype = document.getElementById('dType').value;
         var name = document.getElementById('dName').value;
         var phone = document.getElementById('dPhone').value;
         var car = document.getElementById('dCar').value;
         if (!name || !phone || !car) { alert("Barcha maydonlarni to'ldiring!"); return; }
-        var msg = "YANGI HAYDOVCHI ARIZASI:\nIsm: " + name + "\nTel: " + phone + "\nMashina: " + car + "\nKod: 1001-1010 dan birini bering.";
-        sendToTelegram(msg);
-        alert("Arizangiz adminga yuborildi! Admin tasdiqlab sizga 4 xonali kod beradi.");
+        localStorage.setItem('koson_driver_type', dtype);
+        localStorage.setItem('koson_driver_phone', phone);
+        localStorage.setItem('koson_driver_car', car);
+        sendToTelegram("🆕 YANGI HAYDOVCHI ARIZASI:\nTuri: " + dtype + "\nIsm: " + name + "\nTel: " + phone + "\nMashina: " + car + "\nKod: 1001-1010 dan birini bering.");
+        alert("Arizangiz adminga yuborildi! Admin tasdiqlab 4 xonali kod beradi.");
     }
 
     function loginDriver() {
+        var dtype = document.getElementById('dType').value;
         var code = document.getElementById('dCode').value;
+        var phone = document.getElementById('dPhone').value;
+        var car = document.getElementById('dCar').value;
         if (VALID_CODES.indexOf(code) !== -1) {
             localStorage.setItem('koson_driver_ok', 'yes');
             localStorage.setItem('koson_driver_code', code);
+            localStorage.setItem('koson_driver_type', dtype);
+            if (phone) localStorage.setItem('koson_driver_phone', phone);
+            if (car) localStorage.setItem('koson_driver_car', car);
             document.getElementById('driverAuth').style.display = 'none';
             document.getElementById('driverWork').style.display = 'block';
-            sendToTelegram("Haydovchi (Kod: " + code + ") tizimga kirdi.");
+            sendToTelegram("🟢 Haydovchi (Kod: " + code + ", Turi: " + dtype + ") liniyaga chiqdi.");
             startAutoTaximeter();
         } else {
             alert("Noto'g'ri kod! Admin ruxsatini oling.");
@@ -210,22 +322,27 @@
     }
 
     function initMap() {
+        var savedPhone = localStorage.getItem('koson_client_phone');
+        if (savedPhone) document.getElementById('clientPhone').value = savedPhone;
         map = L.map('map', { zoomControl: false }).setView([39.0375, 65.5850], 14);
         L.tileLayer('https://server.arcgisonline.' + 'com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(map);
-        setOrigin(39.0375, 65.5850, "Koson markazi (Xaritadan bosing)");
         findMyLocation();
         map.on('click', function(e) {
-            if (!pointA) setOrigin(e.latlng.lat, e.latlng.lng, "Belgilangan joy");
-            else setDest(e.latlng.lat, e.latlng.lng, "Xaritadagi manzil");
+            setOrigin(e.latlng.lat, e.latlng.lng, "Xaritadan belgilangan joy");
         });
     }
 
     function findMyLocation() {
+        document.getElementById('fromText').innerHTML = "🟢 Turgan joyingiz: <b>Aniqlanmoqda...</b>";
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(function(pos) {
                 setOrigin(pos.coords.latitude, pos.coords.longitude, "Sizning joyingiz (GPS)");
-                if (map) map.setView([pos.coords.latitude, pos.coords.longitude], 15);
-            });
+                if (map) map.setView([pos.coords.latitude, pos.coords.longitude], 16);
+            }, function() {
+                setOrigin(39.0375, 65.5850, "Koson markazi (Xaritadan bosing)");
+            }, { enableHighAccuracy: true, timeout: 10000 });
+        } else {
+            setOrigin(39.0375, 65.5850, "Koson markazi");
         }
     }
 
@@ -233,106 +350,73 @@
         if (!window.L || !map) return;
         pointA = L.latLng(lat, lng);
         if (markerA) map.removeLayer(markerA);
-        markerA = L.marker(pointA).addTo(map).bindPopup("Qayerdan: " + label).openPopup();
-        document.getElementById('fromText').innerHTML = "🟢 Qayerdan: <b>" + label + "</b>";
-        calcAll();
-    }
-
-    function setDest(lat, lng, label) {
-        if (!window.L || !map) {
-            destName = label;
-            document.getElementById('toText').innerHTML = "🔴 Qayerga: <b>" + label + "</b>";
-            return;
-        }
-        if (!pointA) setOrigin(39.0375, 65.5850, "Koson markazi");
-        pointB = L.latLng(lat, lng);
-        destName = label;
-        if (markerB) map.removeLayer(markerB);
-        markerB = L.marker(pointB).addTo(map).bindPopup("Qayerga: " + label).openPopup();
-        document.getElementById('toText').innerHTML = "🔴 Qayerga: <b>" + label + "</b>";
-        map.fitBounds(L.latLngBounds([pointA, pointB]), { padding: [40, 40] });
-        calcAll();
-    }
-
-    function resetPoints() {
-        if (markerB && map) map.removeLayer(markerB);
-        pointB = null; currentKm = 0;
-        document.getElementById('toText').innerHTML = "🔴 Qayerga: <b>Xaritadan yoki pastdan tanlang</b>";
-        document.getElementById('distBadge').innerText = "0 km";
-        document.getElementById('ecoPrice').innerText = "6 000 so'm";
-        document.getElementById('comfPrice').innerText = "8 000 so'm";
+        markerA = L.marker(pointA).addTo(map).bindPopup(label).openPopup();
+        document.getElementById('fromText').innerHTML = "🟢 Turgan joyingiz: <b>" + label + "</b>";
     }
 
     function selectTariff(type) {
         selectedTariff = type;
         document.getElementById('tEco').classList.toggle('active', type === 'eco');
         document.getElementById('tComf').classList.toggle('active', type === 'comf');
-    }
-
-    function calcAll() {
-        if (!pointA || !pointB) return;
-        currentKm = parseFloat(((pointA.distanceTo(pointB) / 1000) * 1.3).toFixed(1));
-        var extraKm = Math.max(0, currentKm - 2);
-        var eco = Math.round((6000 + (extraKm * 1500)) / 500) * 500;
-        var comf = Math.round((8000 + (extraKm * 2000)) / 500) * 500;
-        document.getElementById('distBadge').innerText = currentKm + " km";
-        document.getElementById('ecoPrice').innerText = eco.toLocaleString() + " so'm";
-        document.getElementById('comfPrice').innerText = comf.toLocaleString() + " so'm";
+        document.getElementById('tCargo').classList.toggle('active', type === 'cargo');
     }
 
     function sendOrder() {
         var phone = document.getElementById('clientPhone').value;
         if (!phone) { alert("Telefon raqamingizni kiriting!"); return; }
-        var price = selectedTariff === 'eco' ? document.getElementById('ecoPrice').innerText : document.getElementById('comfPrice').innerText;
-        var tariffName = selectedTariff === 'eco' ? "Ekonom" : "Komfort";
-        var msg = "YANGI TAKSI BUYURTMA!\nMijoz: " + phone + "\nQayerga: " + destName + " (" + currentKm + " km)\nTarif: " + tariffName + "\nNarx: " + price;
-        sendToTelegram(msg);
-                document.getElementById('cancelBtn').style.display = 'block';
+        localStorage.setItem('koson_client_phone', phone);
+        var tariffName = selectedTariff === 'eco' ? "Ekonom" : (selectedTariff === 'comf' ? "Komfort" : "Yuk (Labo/Damas)");
+        var price = selectedTariff === 'eco' ? "6 000 so'm dan" : (selectedTariff === 'comf' ? "8 000 so'm dan" : "15 000 so'm dan");
+        var lat = pointA ? pointA.lat : 39.0375;
+        var lon = pointA ? pointA.lng : 65.5850;
+        currentOrderId = "ORD_" + Date.now();
 
+        publishEvent({ type: 'NEW_ORDER', orderId: currentOrderId, phone: phone, tariff: tariffName, tariffCode: selectedTariff, price: price, lat: lat, lon: lon });
+        sendToTelegram("🚕 YANGI BUYURTMA:\nMijoz: " + phone + "\nTarif: " + tariffName + "\nLokatsiya: https://maps.google." + "com/?q=" + lat + "," + lon);
 
-        alert("Buyurtmangiz qabul qilindi! Tez orada haydovchi bog'lanadi.");
-    }    function cancelOrder() {
-        var phone = document.getElementById('clientPhone').value;
-        sendToTelegram("❌ MIJOZ ZAKAZNI BEKOR QILDI!\nMijoz: " + phone + "\nManzil: " + destName);
-        document.getElementById('cancelBtn').style.display = 'none';
-        resetPoints();
-        alert("Buyurtmangiz bekor qilindi.");
+        document.getElementById('orderFormBox').style.display = 'none';
+        document.getElementById('orderStatusBox').style.display = 'block';
+        document.getElementById('orderStatusText').innerHTML = "⏳ Eng yaqin haydovchi qidirilmoqda...<br><small>(20 soniyada olmasa barcha haydovchilarga tushadi)</small>";
     }
 
+    function cancelOrder() {
+        var phone = document.getElementById('clientPhone').value;
+        if (currentOrderId) publishEvent({ type: 'ORDER_CANCELLED', orderId: currentOrderId });
+        sendToTelegram("❌ MIJOZ ZAKAZNI BEKOR QILDI!\nMijoz: " + phone);
+        document.getElementById('orderStatusBox').style.display = 'none';
+        document.getElementById('orderFormBox').style.display = 'block';
+    }
 
     function sendFeedback() {
         var stars = document.getElementById('rateStars').value;
         var car = document.getElementById('rateCar').value || "Ko'rsatilmadi";
         var text = document.getElementById('rateText').value || "Izoh yo'q";
-        var msg = "MIJOZ BAHOSI / SHIKOYAT:\nBaho: " + stars + " yulduz\nMashina: " + car + "\nIzoh: " + text;
-        sendToTelegram(msg);
-        alert("Rahmat! Fikringiz adminga yuborildi.");
+        sendToTelegram("⭐ MIJOZ BAHOSI / SHIKOYAT:\nBaho: " + stars + " yulduz\nMashina: " + car + "\nIzoh: " + text);
+        alert("Rahmat! Fikringiz yuborildi.");
         closeModal('rateModal');
     }
 
-    const BASE_PRICE = 6000, FREE_KM = 2, PRICE_PER_KM = 1500, FREE_WAIT_SEC = 180, WAIT_PRICE_MIN = 500;
     let watchId = null, timerId = null, lastPos = null, totalDistance = 0, totalWaitSeconds = 0, currentSpeed = 0;
     let lastState = "", paidWaitAnnounced = false;
 
     function startAutoTaximeter() {
         if (!navigator.geolocation) return;
-        speak("Taksometr ishga tushdi. Oq yo'l!");
+        speak("Liniyaga chiqdingiz. Zakaz kutilmoqda");
         timerId = setInterval(function() {
             if (currentSpeed < 4) {
                 totalWaitSeconds++;
                 if (lastState !== "wait") {
                     lastState = "wait";
-                    document.getElementById('autoStatus').innerText = "⏸ Mashina to'xtadi — Ojidaniya ketmoqda";
-                    speak("Ojidaniya boshlandi");
+                    document.getElementById('autoStatus').innerText = "⏸ To'xtab turibsiz — Ojidaniya";
                 }
-                if (totalWaitSeconds === FREE_WAIT_SEC + 1 && !paidWaitAnnounced) {
+                if (totalWaitSeconds === 181 && !paidWaitAnnounced) {
                     paidWaitAnnounced = true;
                     speak("Bepul uch daqiqa tugadi. Pullik ojidaniya boshlandi");
                 }
             } else {
                 if (lastState !== "move") {
                     lastState = "move";
-                    document.getElementById('autoStatus').innerText = "🟢 Mashina harakatda — Kilometr hisoblanmoqda";
+                    document.getElementById('autoStatus').innerText = "🟢 Harakatdasiz — Kilometr hisoblanmoqda";
                     speak("Harakat boshlandi");
                 }
             }
@@ -340,6 +424,8 @@
         }, 1000);
 
         watchId = navigator.geolocation.watchPosition(function(pos) {
+            myDriverLat = pos.coords.latitude;
+            myDriverLon = pos.coords.longitude;
             currentSpeed = pos.coords.speed ? (pos.coords.speed * 3.6) : 0;
             if (lastPos && currentSpeed >= 4) {
                 const dist = getDistanceKm(lastPos.lat, lastPos.lon, pos.coords.latitude, pos.coords.longitude);
@@ -358,20 +444,24 @@
         let finalStr = document.getElementById('totalPrice').innerText;
         let code = localStorage.getItem('koson_driver_code') || "Noma'lum";
         speak("Safar yakunlandi. Jami to'lov: " + finalStr);
-        sendToTelegram("SAFAR YAKUNLANDI\nHaydovchi kodi: " + code + "\nMasofa: " + totalDistance.toFixed(2) + " km\nSumma: " + finalStr);
+        sendToTelegram("🏁 SAFAR YAKUNLANDI\nHaydovchi kodi: " + code + "\nMasofa: " + totalDistance.toFixed(2) + " km\nSumma: " + finalStr);
         alert("Safar yakunlandi!\nJami summa: " + finalStr);
+        document.getElementById('activeOrderCard').style.display = 'none';
         lastPos = null; totalDistance = 0; totalWaitSeconds = 0; currentSpeed = 0; lastState = ""; paidWaitAnnounced = false;
         updateUI();
     }
 
     function updateUI() {
+        var myType = localStorage.getItem('koson_driver_type') || 'eco';
+        var baseP = myType === 'cargo' ? 15000 : (myType === 'comf' ? 8000 : 6000);
+        var kmP = myType === 'cargo' ? 3000 : (myType === 'comf' ? 2000 : 1500);
         document.getElementById('distance').innerText = totalDistance.toFixed(2) + " km";
         document.getElementById('speed').innerText = Math.round(currentSpeed);
         let mins = Math.floor(totalWaitSeconds / 60), secs = totalWaitSeconds % 60;
         document.getElementById('waitTime').innerText = (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
-        let extraKm = Math.max(0, totalDistance - FREE_KM);
-        let chargeableWait = Math.max(0, totalWaitSeconds - FREE_WAIT_SEC);
-        let finalPrice = Math.round((BASE_PRICE + (extraKm * PRICE_PER_KM) + ((chargeableWait / 60) * WAIT_PRICE_MIN)) / 500) * 500;
+        let extraKm = Math.max(0, totalDistance - 2);
+        let chargeableWait = Math.max(0, totalWaitSeconds - 180);
+        let finalPrice = Math.round((baseP + (extraKm * kmP) + ((chargeableWait / 60) * 500)) / 500) * 500;
         document.getElementById('totalPrice').innerText = finalPrice.toLocaleString() + " so'm";
     }
 
