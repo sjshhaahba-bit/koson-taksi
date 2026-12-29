@@ -31,6 +31,8 @@
 </head>
 <body>
 
+<div id="adminBanner" style="display:none; background:#27ae60; color:#fff; padding:15px; text-align:center; font-weight:bold; font-size:16px; z-index:9999;"></div>
+
 <div class="header">
     <div class="logo">🚕 KOSON TAKSI</div>
     <button class="mode-btn" id="switchBtn" onclick="toggleMode()">📟 Haydovchi</button>
@@ -86,6 +88,9 @@
             <hr style="border-color:#333; margin:15px 0;">
             <input type="number" id="dCode" class="d-input" placeholder="Admin bergan 4 xonali kod" />
             <button class="btn-main" onclick="loginDriver()">🔓 Liniyaga chiqish</button>
+            <div id="waitApprovalBox" style="display:none; background:#f39c12; color:#000; padding:12px; border-radius:10px; margin-top:12px; font-weight:bold; text-align:center;">
+                ⏳ Admin tasdiqlashi kutilmoqda... Telegram’dan ruxsat berilishi bilan avtomatik ochiladi.
+            </div>
         </div>
 
         <div id="driverWork" style="display:none;">
@@ -133,9 +138,9 @@
     const BOT_TOKEN = "9202966596:AAHZ8Edd_zVDRDgxaX6wH2cV_14RwujGJd0";
     const ADMIN_ID = "1801329301";
     const VALID_CODES = ["1001", "1002", "1003", "1004", "1005", "1006", "1007", "1008", "1009", "1010"];
-    const CHANNEL = "koson_taksi_dispatch_uz_2026";
-
+    const KV_BASE = "https://kvdb." + "io/Adr8Z6k9P2mX4vQ7wN1cL5/";
     var proto = "https://";
+
     var cssLink = document.createElement('link');
     cssLink.rel = 'stylesheet';
     cssLink.href = proto + 'cdn.jsdelivr.' + 'net/npm/leaflet@1.9.4/dist/leaflet.css';
@@ -152,99 +157,168 @@
     var currentOrderId = null, currentPendingOrder = null, activeOrderObj = null, takenOrders = {};
     var isTripActive = false, watchId = null, timerId = null, lastPos = null;
     var totalDistance = 0, totalWaitSeconds = 0, currentSpeed = 0, lastState = "", paidWaitAnnounced = false;
-    var processedMsgIds = {};
+    var lastKvTs = 0, isApprovedByAdmin = false;
 
-    function sendToTelegram(text) {
+    var myDeviceId = localStorage.getItem('koson_device_id');
+    if (!myDeviceId) {
+        myDeviceId = "DEV_" + Math.random().toString(36).substr(2, 9) + "_" + Date.now();
+        localStorage.setItem('koson_device_id', myDeviceId);
+    }
+
+    function sendToTelegram(text, replyMarkup) {
+        var payload = { chat_id: ADMIN_ID, text: text };
+        if (replyMarkup) payload.reply_markup = replyMarkup;
         fetch(proto + 'api.telegram.' + 'org/bot' + BOT_TOKEN + '/sendMessage', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: ADMIN_ID, text: text })
-    }).catch(function() {});
-}
-
-function publishEvent(dataObj) {
-    dataObj.ts = Date.now();
-    localStorage.setItem('koson_last_local_order', JSON.stringify(dataObj));
-    fetch(proto + 'kvdb.' + 'io/Adr8Z6k9P2mX4vQ7wN1cL5/latest_order', {
-        method: 'POST',
-        body: JSON.stringify(dataObj)
-    }).catch(function() {});
-}
-
-function speak(text) {
-    if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        var msg = new SpeechSynthesisUtterance(text);
-        msg.lang = 'ru-RU';
-        msg.rate = 0.95;
-        window.speechSynthesis.speak(msg);
+            body: JSON.stringify(payload)
+        }).catch(function() {});
     }
-}
 
-var lastKvTs = 0;
-function checkMessages() {
-    var loc = localStorage.getItem('koson_last_local_order');
-    if (loc && isDriverMode && localStorage.getItem('koson_driver_ok') === 'yes' && !isTripActive) {
+    function publishEvent(dataObj) {
+        dataObj.ts = Date.now();
+        localStorage.setItem('koson_last_local_order', JSON.stringify(dataObj));
+        fetch(KV_BASE + 'latest_order', {
+            method: 'POST',
+            body: JSON.stringify(dataObj)
+        }).catch(function() {});
+    }
+
+    function playBeep() {
         try {
-            var lm = JSON.parse(loc);
-            if (!takenOrders[lm.orderId] && (Date.now() - lm.ts < 300000)) {
-                var mt = localStorage.getItem('koson_driver_type') || 'eco';
-                if (!((lm.tariffCode === 'cargo' && mt !== 'cargo') || (lm.tariffCode !== 'cargo' && mt === 'cargo'))) {
-                    var d = getDistanceKm(myDriverLat, myDriverLon, lm.lat, lm.lon);
-                    showOrderToDriver(lm, d <= 2.5, d);
-                }
-            }
+            if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
+            var ctx = new (window.AudioContext || window.webkitAudioContext)();
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            osc.frequency.setValueAtTime(1150, ctx.currentTime + 0.18);
+            gain.gain.setValueAtTime(0.4, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.45);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.45);
         } catch (e) {}
     }
 
-    fetch(proto + 'kvdb.' + 'io/Adr8Z6k9P2mX4vQ7wN1cL5/latest_order?_t=' + Date.now(), { cache: 'no-store' })
-        .then(function(r) { return r.json(); })
-        .then(function(msg) {
-            if (!msg || !msg.orderId || msg.ts <= lastKvTs) return;
-            lastKvTs = msg.ts;
+    function speak(text) {
+        playBeep();
+        if ('speechSynthesis' in window) {
+            try {
+                window.speechSynthesis.cancel();
+                var msg = new SpeechSynthesisUtterance(text);
+                msg.lang = 'ru-RU';
+                msg.rate = 0.95;
+                window.speechSynthesis.speak(msg);
+            } catch (e) {}
+        }
+    }
 
-            if (msg.type === 'ORDER_TAKEN') {
-                takenOrders[msg.orderId] = true;
-                if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
-                    document.getElementById('incomingOrderBox').style.display = 'none';
-                    currentPendingOrder = null;
-                }
-                if (!isDriverMode && currentOrderId === msg.orderId) {
-                    document.getElementById('orderStatusText').innerText = "✅ Haydovchi yo'lga chiqdi! Mashina: " + msg.driverCar + " | Tel: " + msg.driverPhone;
-                    speak("Haydovchi topildi, mashina yo'lga chiqdi");
-                }
-            }
+    function checkDriverSecurity() {
+        if (!isDriverMode || localStorage.getItem('koson_driver_ok') !== 'yes') return;
+        var myCode = localStorage.getItem('koson_driver_code');
+        if (!myCode) return;
 
-            if (msg.type === 'DRIVER_ARRIVED') {
-                if (!isDriverMode && currentOrderId === msg.orderId) {
-                    var box = document.getElementById('orderStatusBox');
-                    box.style.background = "#fff3cd";
-                    box.style.borderColor = "#f39c12";
-                    document.getElementById('orderStatusText').innerText = "🚕 MASHINANGIZ YETIB KELDI! Mashina: " + msg.driverCar + " | Tel: " + msg.driverPhone;
-                    speak("Mashinangiz yetib keldi, tashqariga chiqing");
+        fetch(KV_BASE + 'session_' + myCode + '?_t=' + Date.now(), { cache: 'no-store' })
+            .then(function(r) { return r.json(); })
+            .then(function(sess) {
+                if (!sess || !sess.deviceId) return;
+                if (sess.deviceId !== myDeviceId) {
+                    localStorage.removeItem('koson_driver_ok');
+                    isApprovedByAdmin = false;
+                    document.getElementById('driverWork').style.display = 'none';
+                    document.getElementById('driverAuth').style.display = 'block';
+                    alert("⚠️ DIQQAT! Bu kod (" + myCode + ") bilan boshqa telefondan kirildi. Siz liniyadan chiqarildingiz!");
+                    return;
                 }
-            }
-
-            if (msg.type === 'ORDER_CANCELLED') {
-                takenOrders[msg.orderId] = true;
-                if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
-                    document.getElementById('incomingOrderBox').style.display = 'none';
-                    currentPendingOrder = null;
-                    speak("Mijoz buyurtmani bekor qildi");
+                if (sess.status === 'approved') {
+                    if (!isApprovedByAdmin) {
+                        isApprovedByAdmin = true;
+                        document.getElementById('autoStatus').style.background = "#1e8449";
+                        document.getElementById('autoStatus').style.color = "#fff";
+                        document.getElementById('autoStatus').innerText = "🔊 Admin tasdiqladi! Liniyadasiz — Zakaz kutilmoqda";
+                        speak("Admin ruxsat berdi, liniyaga chiqdingiz");
+                    }
+                } else if (sess.status === 'rejected') {
+                    localStorage.removeItem('koson_driver_ok');
+                    isApprovedByAdmin = false;
+                    document.getElementById('driverWork').style.display = 'none';
+                    document.getElementById('driverAuth').style.display = 'block';
+                    alert("❌ Admin sizning kirishingizni rad etdi!");
+                } else {
+                    isApprovedByAdmin = false;
+                    document.getElementById('autoStatus').style.background = "#7d6608";
+                    document.getElementById('autoStatus').style.color = "#f1c40f";
+                    document.getElementById('autoStatus').innerText = "⏳ Admin tasdiqlashi kutilmoqda... (Telegram'da ruxsat bering)";
                 }
-            }
+            }).catch(function() {});
+    }
 
-            if (msg.type === 'NEW_ORDER' && isDriverMode && localStorage.getItem('koson_driver_ok') === 'yes') {
-                if (takenOrders[msg.orderId] || isTripActive || (Date.now() - msg.ts > 300000)) return;
-                var myType = localStorage.getItem('koson_driver_type') || 'eco';
-                if (msg.tariffCode === 'cargo' && myType !== 'cargo') return;
-                if (msg.tariffCode !== 'cargo' && myType === 'cargo') return;
-                var distToClient = getDistanceKm(myDriverLat, myDriverLon, msg.lat, msg.lon);
-                showOrderToDriver(msg, distToClient <= 2.5, distToClient);
-            }
-        }).catch(function() {});
-}
-setInterval(checkMessages, 2000);
+    function checkMessages() {
+        checkDriverSecurity();
+        var loc = localStorage.getItem('koson_last_local_order');
+        if (loc && isDriverMode && isApprovedByAdmin && !isTripActive) {
+            try {
+                var lm = JSON.parse(loc);
+                if (!takenOrders[lm.orderId] && (Date.now() - lm.ts < 300000)) {
+                    var mt = localStorage.getItem('koson_driver_type') || 'eco';
+                    if (!((lm.tariffCode === 'cargo' && mt !== 'cargo') || (lm.tariffCode !== 'cargo' && mt === 'cargo'))) {
+                        var d = getDistanceKm(myDriverLat, myDriverLon, lm.lat, lm.lon);
+                        showOrderToDriver(lm, d <= 2.5, d);
+                    }
+                }
+            } catch (e) {}
+        }
+
+        fetch(KV_BASE + 'latest_order?_t=' + Date.now(), { cache: 'no-store' })
+            .then(function(r) { return r.json(); })
+            .then(function(msg) {
+                if (!msg || !msg.orderId || msg.ts <= lastKvTs) return;
+                lastKvTs = msg.ts;
+
+                if (msg.type === 'ORDER_TAKEN') {
+                    takenOrders[msg.orderId] = true;
+                    if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
+                        document.getElementById('incomingOrderBox').style.display = 'none';
+                        currentPendingOrder = null;
+                    }
+                    if (!isDriverMode && currentOrderId === msg.orderId) {
+                        document.getElementById('orderStatusText').innerText = "✅ Haydovchi yo'lga chiqdi! Mashina: " + msg.driverCar + " | Tel: " + msg.driverPhone;
+                        speak("Haydovchi topildi, mashina yo'lga chiqdi");
+                    }
+                }
+
+                if (msg.type === 'DRIVER_ARRIVED') {
+                    if (!isDriverMode && currentOrderId === msg.orderId) {
+                        var box = document.getElementById('orderStatusBox');
+                        box.style.background = "#fff3cd";
+                        box.style.borderColor = "#f39c12";
+                        document.getElementById('orderStatusText').innerText = "🚕 MASHINANGIZ YETIB KELDI! Mashina: " + msg.driverCar + " | Tel: " + msg.driverPhone;
+                        speak("Mashinangiz yetib keldi, tashqariga chiqing");
+                    }
+                }
+
+                if (msg.type === 'ORDER_CANCELLED') {
+                    takenOrders[msg.orderId] = true;
+                    if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
+                        document.getElementById('incomingOrderBox').style.display = 'none';
+                        currentPendingOrder = null;
+                        speak("Mijoz buyurtmani bekor qildi");
+                    }
+                }
+
+                if (msg.type === 'NEW_ORDER' && isDriverMode && isApprovedByAdmin) {
+                    if (takenOrders[msg.orderId] || isTripActive || (Date.now() - msg.ts > 300000)) return;
+                    var myType = localStorage.getItem('koson_driver_type') || 'eco';
+                    if (msg.tariffCode === 'cargo' && myType !== 'cargo') return;
+                    if (msg.tariffCode !== 'cargo' && myType === 'cargo') return;
+                    var distToClient = getDistanceKm(myDriverLat, myDriverLon, msg.lat, msg.lon);
+                    showOrderToDriver(msg, distToClient <= 2.5, distToClient);
+                }
+            }).catch(function() {});
+    }
+    setInterval(checkMessages, 2000);
     function showOrderToDriver(order, isNearest, distKm) {
         if (takenOrders[order.orderId] || isTripActive) return;
         currentPendingOrder = order;
@@ -328,18 +402,32 @@ setInterval(checkMessages, 2000);
             localStorage.setItem('koson_driver_type', dtype);
             if (phone) localStorage.setItem('koson_driver_phone', phone);
             if (car) localStorage.setItem('koson_driver_car', car);
+            isApprovedByAdmin = false;
+
+            fetch(KV_BASE + 'session_' + code, {
+                method: 'POST',
+                body: JSON.stringify({ deviceId: myDeviceId, status: 'pending', ts: Date.now() })
+            }).catch(function() {});
+
+            var kb = {
+                inline_keyboard: [[
+                    { text: "✅ RUXSAT BERISH", callback_data: "approve_" + code },
+                    { text: "❌ RAD ETISH", callback_data: "reject_" + code }
+                ]]
+            };
+            sendToTelegram("🔐 HAYDOVCHI KIRISH SO'ROVI:\nKod: " + code + "\nMashina: " + (car || "Kiritilmagan") + "\nTel: " + (phone || "Kiritilmagan") + "\n\nLiniyaga chiqishga ruxsat berasizmi?", kb);
+
             document.getElementById('driverAuth').style.display = 'none';
             document.getElementById('driverWork').style.display = 'block';
-            sendToTelegram("🟢 Haydovchi (Kod: " + code + ") liniyaga chiqdi.");
-            speak("Liniyaga chiqdingiz. Zakaz kutilmoqda");
+            document.getElementById('autoStatus').style.background = "#7d6608";
+            document.getElementById('autoStatus').style.color = "#f1c40f";
+            document.getElementById('autoStatus').innerText = "⏳ Admin tasdiqlashi kutilmoqda...";
             initDriverGPS();
             updateUI();
-            checkMessages();
         } else {
             alert("Noto'g'ri kod!");
         }
     }
-
     function initMap() {
         var savedPhone = localStorage.getItem('koson_client_phone');
         if (savedPhone) document.getElementById('clientPhone').value = savedPhone;
@@ -470,7 +558,7 @@ setInterval(checkMessages, 2000);
         document.getElementById('activeOrderCard').style.display = 'none';
         document.getElementById('finishTripBtn').style.display = 'none';
         document.getElementById('startTripBtn').style.display = 'block';
-        document.getElementById('autoStatus').innerText = "🔊 Liniyadasiz — Zakaz kutilmoqda (Vaqt yurmayapti)";
+        document.getElementById('autoStatus').innerText = "🔊 Admin tasdiqladi! Liniyadasiz — Zakaz kutilmoqda";
         lastPos = null; totalDistance = 0; totalWaitSeconds = 0; currentSpeed = 0; lastState = ""; paidWaitAnnounced = false;
         updateUI();
     }
