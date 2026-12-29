@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Koson Taksi — 1415</title>
+    <title>Koson Taksi</title>
     <style>
         * { box-sizing: border-box; font-family: Arial, sans-serif; }
         body { margin: 0; padding: 0; background: #f4f6f9; color: #222; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
@@ -34,11 +34,10 @@
 <body>
 
 <div class="header">
-    <div class="logo">🚕 KOSON TAKSI 1415</div>
+    <div class="logo">🚕 KOSON TAKSI</div>
     <button class="mode-btn" id="switchBtn" onclick="toggleMode()">📟 Haydovchi</button>
 </div>
 
-<!-- MIJOZ EKRANI -->
 <div id="clientScreen" class="screen active">
     <div id="map">
         <button class="gps-btn" onclick="findMyLocation()">📍</button>
@@ -76,10 +75,8 @@
     </div>
 </div>
 
-<!-- HAYDOVCHI EKRANI -->
 <div id="driverScreen" class="screen">
     <div class="d-panel">
-        <!-- Kirish / Ro'yxatdan o'tish -->
         <div id="driverAuth" class="card">
             <h3 style="margin-top:0; color:#f1c40f;">🚕 Haydovchi kabineti</h3>
             <p style="font-size:13px; color:#ccc;">Ishlash uchun avval ro‘yxatdan o‘ting va admin ruxsatini oling:</p>
@@ -92,7 +89,6 @@
             <button class="btn-main" onclick="loginDriver()">🔓 Tizimga kirish</button>
         </div>
 
-        <!-- Avtomatik Ovozli Taksometr -->
         <div id="driverWork" style="display:none; text-align:center;">
             <div id="autoStatus" style="background:#2c3e50; padding:10px; border-radius:10px; color:#00d2ff; font-weight:bold; margin-bottom:12px;">
                 🔊 Avtomatik rejim yoqildi (Hech narsa bosmang)
@@ -117,7 +113,6 @@
     </div>
 </div>
 
-<!-- BAHO VA SHIKOYAT OYNASI -->
 <div id="rateModal" class="modal">
     <div class="modal-box">
         <h3 style="margin-top:0;">⭐ Safarni baholang</h3>
@@ -139,7 +134,7 @@
     const ADMIN_ID = "1801329301";
     const VALID_CODES = ["1001", "1002", "1003", "1004", "1005", "1006", "1007", "1008", "1009", "1010"];
 
-        var cssLink = document.createElement('link');
+    var cssLink = document.createElement('link');
     cssLink.rel = 'stylesheet';
     cssLink.href = 'https://cdn.jsdelivr.' + 'net/npm/leaflet@1.9.4/dist/leaflet.css';
     document.head.appendChild(cssLink);
@@ -149,16 +144,15 @@
     jsScript.onload = initMap;
     document.body.appendChild(jsScript);
 
-
-    var map, pointA = null, pointB = null, markerA = null, markerB = null;
+    var map = null, pointA = null, pointB = null, markerA = null, markerB = null;
     var selectedTariff = 'eco', currentKm = 0, destName = "Xaritadagi nuqta", isDriverMode = false;
 
     function sendToTelegram(text) {
         fetch('https://api.telegram.' + 'org/bot' + BOT_TOKEN + '/sendMessage', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: ADMIN_ID, text: text, parse_mode: 'HTML' })
-        }).catch(() => {});
+            body: JSON.stringify({ chat_id: ADMIN_ID, text: text })
+        }).catch(function() {});
     }
 
     function speak(text) {
@@ -185,7 +179,7 @@
             startAutoTaximeter();
         } else if (!isDriverMode) {
             stopAutoTaximeter();
-            if (map) setTimeout(() => map.invalidateSize(), 200);
+            if (map) setTimeout(function() { map.invalidateSize(); }, 200);
         }
     }
 
@@ -194,18 +188,19 @@
         var phone = document.getElementById('dPhone').value;
         var car = document.getElementById('dCar').value;
         if (!name || !phone || !car) { alert("Barcha maydonlarni to'ldiring!"); return; }
-        sendToTelegram("🆕 <b>YANGI HAYDOVCHI ARIZASI:</b>\n👤 Ism: " + name + "\n📞 Tel: " + phone + "\n🚗 Mashina: " + car + "\n\n<i>Tasdiqlasangiz, unga 1001–1010 kodlaridan birini bering.</i>");
+        var msg = "YANGI HAYDOVCHI ARIZASI:\nIsm: " + name + "\nTel: " + phone + "\nMashina: " + car + "\nKod: 1001-1010 dan birini bering.";
+        sendToTelegram(msg);
         alert("Arizangiz adminga yuborildi! Admin tasdiqlab sizga 4 xonali kod beradi.");
     }
 
     function loginDriver() {
         var code = document.getElementById('dCode').value;
-        if (VALID_CODES.includes(code)) {
+        if (VALID_CODES.indexOf(code) !== -1) {
             localStorage.setItem('koson_driver_ok', 'yes');
             localStorage.setItem('koson_driver_code', code);
             document.getElementById('driverAuth').style.display = 'none';
             document.getElementById('driverWork').style.display = 'block';
-            sendToTelegram("✅ Haydovchi (Kod: <b>" + code + "</b>) tizimga kirdi va ish boshladi.");
+            sendToTelegram("Haydovchi (Kod: " + code + ") tizimga kirdi.");
             startAutoTaximeter();
         } else {
             alert("Noto'g'ri kod! Admin ruxsatini oling.");
@@ -214,10 +209,8 @@
 
     function initMap() {
         map = L.map('map', { zoomControl: false }).setView([39.0375, 65.5850], 14);
-                L.tileLayer('https://server.arcgisonline.' + 'com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 19
-        }).addTo(map);
-
+        L.tileLayer('https://server.arcgisonline.' + 'com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(map);
+        setOrigin(39.0375, 65.5850, "Koson markazi (Xaritadan bosing)");
         findMyLocation();
         map.on('click', function(e) {
             if (!pointA) setOrigin(e.latlng.lat, e.latlng.lng, "Belgilangan joy");
@@ -229,12 +222,13 @@
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition(function(pos) {
                 setOrigin(pos.coords.latitude, pos.coords.longitude, "Sizning joyingiz (GPS)");
-                map.setView([pos.coords.latitude, pos.coords.longitude], 15);
-            }, function() { setOrigin(39.0375, 65.5850, "Koson markazi"); });
+                if (map) map.setView([pos.coords.latitude, pos.coords.longitude], 15);
+            });
         }
     }
 
     function setOrigin(lat, lng, label) {
+        if (!window.L || !map) return;
         pointA = L.latLng(lat, lng);
         if (markerA) map.removeLayer(markerA);
         markerA = L.marker(pointA).addTo(map).bindPopup("Qayerdan: " + label).openPopup();
@@ -243,8 +237,14 @@
     }
 
     function setDest(lat, lng, label) {
+        if (!window.L || !map) {
+            destName = label;
+            document.getElementById('toText').innerHTML = "🔴 Qayerga: <b>" + label + "</b>";
+            return;
+        }
         if (!pointA) setOrigin(39.0375, 65.5850, "Koson markazi");
-        pointB = L.latLng(lat, lng); destName = label;
+        pointB = L.latLng(lat, lng);
+        destName = label;
         if (markerB) map.removeLayer(markerB);
         markerB = L.marker(pointB).addTo(map).bindPopup("Qayerga: " + label).openPopup();
         document.getElementById('toText').innerHTML = "🔴 Qayerga: <b>" + label + "</b>";
@@ -253,7 +253,7 @@
     }
 
     function resetPoints() {
-        if (markerB) map.removeLayer(markerB);
+        if (markerB && map) map.removeLayer(markerB);
         pointB = null; currentKm = 0;
         document.getElementById('toText').innerHTML = "🔴 Qayerga: <b>Xaritadan yoki pastdan tanlang</b>";
         document.getElementById('distBadge').innerText = "0 km";
@@ -280,24 +280,24 @@
 
     function sendOrder() {
         var phone = document.getElementById('clientPhone').value;
-        if (!pointB || !phone) { alert("Manzil va telefon raqamni kiriting!"); return; }
+        if (!phone) { alert("Telefon raqamingizni kiriting!"); return; }
         var price = selectedTariff === 'eco' ? document.getElementById('ecoPrice').innerText : document.getElementById('comfPrice').innerText;
         var tariffName = selectedTariff === 'eco' ? "Ekonom" : "Komfort";
-        var mapLink = "https://maps.google." + "com/?q=" + pointA.lat + "," + pointA.lng;
-        sendToTelegram("🚕 <b>YANGI TAKSI BUYURTMA!</b>\n📞 Mijoz: <b>" + phone + "</b>\n📍 Qayerga: <b>" + destName + "</b> (" + currentKm + " km)\n🚗 Tarif: " + tariffName + "\n💰 Narx: <b>" + price + "</b>\n🗺 Mijoz joyi: " + mapLink);
-        alert("✅ Buyurtmangiz qabul qilindi! Tez orada haydovchi bog'lanadi.");
+        var msg = "YANGI TAKSI BUYURTMA!\nMijoz: " + phone + "\nQayerga: " + destName + " (" + currentKm + " km)\nTarif: " + tariffName + "\nNarx: " + price;
+        sendToTelegram(msg);
+        alert("Buyurtmangiz qabul qilindi! Tez orada haydovchi bog'lanadi.");
     }
 
     function sendFeedback() {
         var stars = document.getElementById('rateStars').value;
         var car = document.getElementById('rateCar').value || "Ko'rsatilmadi";
         var text = document.getElementById('rateText').value || "Izoh yo'q";
-        sendToTelegram("⭐ <b>MIJOZ BAHOSI / SHIKOYAT:</b>\nBaho: " + stars + " yulduz\n🚗 Mashina: <b>" + car + "</b>\n💬 Izoh: " + text);
+        var msg = "MIJOZ BAHOSI / SHIKOYAT:\nBaho: " + stars + " yulduz\nMashina: " + car + "\nIzoh: " + text;
+        sendToTelegram(msg);
         alert("Rahmat! Fikringiz adminga yuborildi.");
         closeModal('rateModal');
     }
 
-    // AVTOMATIK OVOZLI TAKSOMETR
     const BASE_PRICE = 6000, FREE_KM = 2, PRICE_PER_KM = 1500, FREE_WAIT_SEC = 180, WAIT_PRICE_MIN = 500;
     let watchId = null, timerId = null, lastPos = null, totalDistance = 0, totalWaitSeconds = 0, currentSpeed = 0;
     let lastState = "", paidWaitAnnounced = false;
@@ -305,12 +305,12 @@
     function startAutoTaximeter() {
         if (!navigator.geolocation) return;
         speak("Taksometr ishga tushdi. Oq yo'l!");
-        timerId = setInterval(() => {
+        timerId = setInterval(function() {
             if (currentSpeed < 4) {
                 totalWaitSeconds++;
                 if (lastState !== "wait") {
                     lastState = "wait";
-                    document.getElementById('autoStatus').innerText = "⏸ Mashina to‘xtadi — Ojidaniya ketmoqda";
+                    document.getElementById('autoStatus').innerText = "⏸ Mashina to'xtadi — Ojidaniya ketmoqda";
                     speak("Ojidaniya boshlandi");
                 }
                 if (totalWaitSeconds === FREE_WAIT_SEC + 1 && !paidWaitAnnounced) {
@@ -327,17 +327,16 @@
             updateUI();
         }, 1000);
 
-        watchId = navigator.geolocation.watchPosition((pos) => {
+        watchId = navigator.geolocation.watchPosition(function(pos) {
             currentSpeed = pos.coords.speed ? (pos.coords.speed * 3.6) : 0;
             if (lastPos && currentSpeed >= 4) {
                 const dist = getDistanceKm(lastPos.lat, lastPos.lon, pos.coords.latitude, pos.coords.longitude);
                 if (dist > 0.005) { totalDistance += dist; lastPos = { lat: pos.coords.latitude, lon: pos.coords.longitude }; }
             } else { lastPos = { lat: pos.coords.latitude, lon: pos.coords.longitude }; }
             updateUI();
-        }, () => { document.getElementById('autoStatus').innerText = "⚠️ GPS ni yoqing!"; }, { enableHighAccuracy: true });
+        }, function() { document.getElementById('autoStatus').innerText = "⚠️ GPS ni yoqing!"; }, { enableHighAccuracy: true });
     }
 
-    function stopAutoTaximeter() {
     function stopAutoTaximeter() {
         if (watchId) navigator.geolocation.clearWatch(watchId);
         if (timerId) clearInterval(timerId);
@@ -347,7 +346,7 @@
         let finalStr = document.getElementById('totalPrice').innerText;
         let code = localStorage.getItem('koson_driver_code') || "Noma'lum";
         speak("Safar yakunlandi. Jami to'lov: " + finalStr);
-        sendToTelegram("🏁 <b>SAFAR YAKUNLANDI</b>\nHaydovchi kodi: " + code + "\nMasofa: " + totalDistance.toFixed(2) + " km\nSumma: <b>" + finalStr + "</b>");
+        sendToTelegram("SAFAR YAKUNLANDI\nHaydovchi kodi: " + code + "\nMasofa: " + totalDistance.toFixed(2) + " km\nSumma: " + finalStr);
         alert("Safar yakunlandi!\nJami summa: " + finalStr);
         lastPos = null; totalDistance = 0; totalWaitSeconds = 0; currentSpeed = 0; lastState = ""; paidWaitAnnounced = false;
         updateUI();
