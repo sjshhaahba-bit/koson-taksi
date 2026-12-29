@@ -69,6 +69,8 @@
         </div>
         <input type="tel" id="clientPhone" placeholder="Telefon raqamingiz (+998...)" />
         <button class="btn-main" onclick="sendOrder()">🚕 TAKSI CHAQIRISH (<span id="distBadge">0 km</span>)</button>
+                <button class="btn-main" id="cancelBtn" style="background:#e74c3c; color:#fff; display:none; margin-top:6px;" onclick="cancelOrder()">❌ ZAKAZNI BEKOR QILISH</button>
+
         <div style="text-align:center; margin-top:8px;">
             <span style="font-size:12px; color:#e74c3c; text-decoration:underline; cursor:pointer;" onclick="openModal('rateModal')">⭐ Safarni baholash / Shikoyat</span>
         </div>
@@ -285,8 +287,18 @@
         var tariffName = selectedTariff === 'eco' ? "Ekonom" : "Komfort";
         var msg = "YANGI TAKSI BUYURTMA!\nMijoz: " + phone + "\nQayerga: " + destName + " (" + currentKm + " km)\nTarif: " + tariffName + "\nNarx: " + price;
         sendToTelegram(msg);
+                document.getElementById('cancelBtn').style.display = 'block';
+
+
         alert("Buyurtmangiz qabul qilindi! Tez orada haydovchi bog'lanadi.");
+    }    function cancelOrder() {
+        var phone = document.getElementById('clientPhone').value;
+        sendToTelegram("❌ MIJOZ ZAKAZNI BEKOR QILDI!\nMijoz: " + phone + "\nManzil: " + destName);
+        document.getElementById('cancelBtn').style.display = 'none';
+        resetPoints();
+        alert("Buyurtmangiz bekor qilindi.");
     }
+
 
     function sendFeedback() {
         var stars = document.getElementById('rateStars').value;
