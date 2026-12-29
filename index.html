@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Koson Taksi 1415</title>
+    <title>Koson Taksi </title>
     <style>
         * { box-sizing: border-box; font-family: Arial, sans-serif; }
         body { margin: 0; padding: 0; background: #121212; color: #fff; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
@@ -32,7 +32,7 @@
 <body>
 
 <div class="header">
-    <div class="logo">🚕 KOSON TAKSI 1415</div>
+    <div class="logo">🚕 KOSON TAKSI </div>
     <button class="mode-btn" id="switchBtn" onclick="toggleMode()">📟 Haydovchi</button>
 </div>
 
@@ -379,7 +379,7 @@
         currentOrderId = "ORD_" + Date.now();
 
         publishEvent({ type: 'NEW_ORDER', orderId: currentOrderId, phone: phone, tariff: tariffName, tariffCode: selectedTariff, price: price, lat: lat, lon: lon });
-        sendToTelegram("🚕 YANGI BUYURTMA (1415):\nMijoz: " + phone + "\nTarif: " + tariffName + "\nLokatsiya: " + proto + "https://google.com" + lat + "," + lon);
+        sendToTelegram("🚕 YANGI BUYURTMA :\nMijoz: " + phone + "\nTarif: " + tariffName + "\nLokatsiya: " + proto + "https://google.com" + lat + "," + lon);
 
         var box = document.getElementById('orderStatusBox');
         box.style.background = "#e8f8f5";
