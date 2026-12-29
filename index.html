@@ -180,7 +180,8 @@
     }
 
     function checkMessages() {
-        fetch(proto + 'ntfy.' + 'sh/' + CHANNEL + '/json?poll=1&since=60s')
+            fetch(proto + 'ntfy.' + 'sh/' + CHANNEL + '/json?poll=1&since=10m&_t=' + Date.now(), { cache: 'no-store' })
+
             .then(function(r) { return r.text(); })
             .then(function(txt) {
                 var lines = txt.trim().split('\n');
