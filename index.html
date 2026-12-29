@@ -179,58 +179,34 @@
         }
     }
 
+        var lastTgUpdateId = 0;
     function checkMessages() {
-            fetch(proto + 'ntfy.' + 'sh/' + CHANNEL + '/json?poll=1&since=10m&_t=' + Date.now(), { cache: 'no-store' })
+        fetch(proto + 'api.telegram.' + 'org/bot' + BOT_TOKEN + '/getUpdates?offset=' + (lastTgUpdateId + 1) + '&limit=10&_t=' + Date.now())
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                if (!data.ok || !data.result) return;
+                data.result.forEach(function(upd) {
+                    lastTgUpdateId = Math.max(lastTgUpdateId, upd.update_id);
+                    var m = upd.message || upd.channel_post;
+                    if (!m || !m.text) return;
+                    var txt = m.text;
 
-            .then(function(r) { return r.text(); })
-            .then(function(txt) {
-                var lines = txt.trim().split('\n');
-                lines.forEach(function(line) {
-                    if (!line) return;
-                    var wrapper = JSON.parse(line);
-                    if (!wrapper.message || processedMsgIds[wrapper.id]) return;
-                    processedMsgIds[wrapper.id] = true;
-                    var msg = JSON.parse(wrapper.message);
-
-                    if (msg.type === 'ORDER_TAKEN') {
-                        takenOrders[msg.orderId] = true;
-                        if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
-                            document.getElementById('incomingOrderBox').style.display = 'none';
-                            currentPendingOrder = null;
-                        }
-                        if (!isDriverMode && currentOrderId === msg.orderId) {
-                            document.getElementById('orderStatusText').innerText = "✅ Haydovchi yo'lga chiqdi! Mashina: " + msg.driverCar + " | Tel: " + msg.driverPhone;
-                            speak("Haydovchi topildi, mashina yo'lga chiqdi");
-                        }
-                    }
-
-                    if (msg.type === 'DRIVER_ARRIVED') {
-                        if (!isDriverMode && currentOrderId === msg.orderId) {
-                            var box = document.getElementById('orderStatusBox');
-                            box.style.background = "#fff3cd";
-                            box.style.borderColor = "#f39c12";
-                            document.getElementById('orderStatusText').innerText = "🚕 MASHINANGIZ YETIB KELDI! Mashina: " + msg.driverCar + " | Tel: " + msg.driverPhone;
-                            speak("Mashinangiz yetib keldi, tashqariga chiqing");
-                        }
-                    }
-
-                    if (msg.type === 'ORDER_CANCELLED') {
-                        takenOrders[msg.orderId] = true;
-                        if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
-                            document.getElementById('incomingOrderBox').style.display = 'none';
-                            currentPendingOrder = null;
-                            speak("Mijoz buyurtmani bekor qildi");
-                        }
-                    }
-
-                    if (msg.type === 'NEW_ORDER' && isDriverMode && localStorage.getItem('koson_driver_ok') === 'yes') {
-                        if (takenOrders[msg.orderId] || isTripActive) return;
+                    if (txt.indexOf('YANGI BUYURTMA') !== -1 && isDriverMode && localStorage.getItem('koson_driver_ok') === 'yes') {
+                        var ordId = "TG_" + upd.update_id;
+                        if (takenOrders[ordId] || isTripActive) return;
+                        var lines = txt.split('\n');
+                        var phone = (lines[1] || '').replace('Mijoz:', '').trim();
+                        var tariff = (lines[2] || '').replace('Tarif:', '').trim();
                         var myType = localStorage.getItem('koson_driver_type') || 'eco';
-                        if (msg.tariffCode === 'cargo' && myType !== 'cargo') return;
-                        if (msg.tariffCode !== 'cargo' && myType === 'cargo') return;
+                        if (tariff.indexOf('Yuk') !== -1 && myType !== 'cargo') return;
+                        if (tariff.indexOf('Yuk') === -1 && myType === 'cargo') return;
 
-                        var distToClient = getDistanceKm(myDriverLat, myDriverLon, msg.lat, msg.lon);
-                        showOrderToDriver(msg, distToClient <= 2.5, distToClient);
+                        var lat = 39.0375, lon = 65.5850;
+                        var qMatch = txt.match(/q=([0-9.]+),([0-9.]+)/);
+                        if (qMatch) { lat = parseFloat(qMatch[1]); lon = parseFloat(qMatch[2]); }
+                        var price = tariff.indexOf('Yuk') !== -1 ? "15 000 so'm dan" : (tariff.indexOf('Komfort') !== -1 ? "8 000 so'm dan" : "6 000 so'm dan");
+                        var dist = getDistanceKm(myDriverLat, myDriverLon, lat, lon);
+                        showOrderToDriver({ orderId: ordId, phone: phone, tariff: tariff, price: price, lat: lat, lon: lon }, dist <= 2.5, dist);
                     }
                 });
             }).catch(function() {});
