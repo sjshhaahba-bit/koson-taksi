@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Koson Taksi </title>
+    <title>Koson Taksi</title>
     <style>
         * { box-sizing: border-box; font-family: Arial, sans-serif; }
         body { margin: 0; padding: 0; background: #121212; color: #fff; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
@@ -32,7 +32,7 @@
 <body>
 
 <div class="header">
-    <div class="logo">🚕 KOSON TAKSI </div>
+    <div class="logo">🚕 KOSON TAKSI</div>
     <button class="mode-btn" id="switchBtn" onclick="toggleMode()">📟 Haydovchi</button>
 </div>
 
@@ -56,7 +56,7 @@
                     <div class="t-cost">6 000 dan</div>
                 </div>
                 <div class="tariff" id="tComf" onclick="selectTariff('comf')">
-                    <div styl-e="fontsize:13px; font-weight:bold;">🚘 Komfort</div>
+                    <div style="font-size:13px; font-weight:bold;">🚘 Komfort</div>
                     <div class="t-cost">8 000 dan</div>
                 </div>
                 <div class="tariff" id="tCargo" onclick="selectTariff('cargo')">
@@ -90,7 +90,7 @@
 
         <div id="driverWork" style="display:none;">
             <div id="incomingOrderBox" class="order-popup">
-                <div id="orderPriorityBadge" style="background:#f1c40f; color:#000; display:inline-block; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:bold; margin-bottom:6px;">⚡ ENG YAQIN ZAKAZ</div>
+                <div id="orderPriorityBadge" style="background:#f1c40f; color:#000; display:inline-block; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:bold; margin-bottom:6px;">⚡ YANGI BUYURTMA</div>
                 <div style="font-size:17px; font-weight:bold;" id="incOrderTitle">Yangi buyurtma!</div>
                 <div style="font-size:14px; margin:6px 0;" id="incOrderDetails"></div>
                 <button class="btn-main" style="background:#fff; color:#000; margin-top:6px;" onclick="acceptOrder()">✅ ZAKAZNI OLISH</button>
@@ -135,14 +135,14 @@
     const VALID_CODES = ["1001", "1002", "1003", "1004", "1005", "1006", "1007", "1008", "1009", "1010"];
     const CHANNEL = "koson_taksi_dispatch_uz_2026";
 
-    var proto = window.location.protocol === "https:" ? "https://" : "http://";
+    var proto = "https://";
     var cssLink = document.createElement('link');
     cssLink.rel = 'stylesheet';
-    cssLink.href = proto + 'cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';
+    cssLink.href = proto + 'cdn.jsdelivr.' + 'net/npm/leaflet@1.9.4/dist/leaflet.css';
     document.head.appendChild(cssLink);
 
     var jsScript = document.createElement('script');
-    jsScript.src = proto + 'cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';
+    jsScript.src = proto + 'cdn.jsdelivr.' + 'net/npm/leaflet@1.9.4/dist/leaflet.js';
     jsScript.onload = initMap;
     document.body.appendChild(jsScript);
 
@@ -152,9 +152,10 @@
     var currentOrderId = null, currentPendingOrder = null, activeOrderObj = null, takenOrders = {};
     var isTripActive = false, watchId = null, timerId = null, lastPos = null;
     var totalDistance = 0, totalWaitSeconds = 0, currentSpeed = 0, lastState = "", paidWaitAnnounced = false;
+    var processedMsgIds = {};
 
     function sendToTelegram(text) {
-        fetch(proto + 'api.telegram.org/bot' + BOT_TOKEN + '/sendMessage', {
+        fetch(proto + 'api.telegram.' + 'org/bot' + BOT_TOKEN + '/sendMessage', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ chat_id: ADMIN_ID, text: text })
@@ -162,7 +163,7 @@
     }
 
     function publishEvent(dataObj) {
-        fetch(proto + 'ntfy.sh/' + CHANNEL, {
+        fetch(proto + 'ntfy.' + 'sh/' + CHANNEL, {
             method: 'POST',
             body: JSON.stringify(dataObj)
         }).catch(function() {});
@@ -178,73 +179,71 @@
         }
     }
 
-    function startListening() {
-        var es = new EventSource(proto + 'ntfy.sh/' + CHANNEL + '/sse');
-        es.onmessage = function(e) {
-            try {
-                var wrapper = JSON.parse(e.data);
-                if (!wrapper.message) return;
-                var msg = JSON.parse(wrapper.message);
+    function checkMessages() {
+        fetch(proto + 'ntfy.' + 'sh/' + CHANNEL + '/json?poll=1&since=60s')
+            .then(function(r) { return r.text(); })
+            .then(function(txt) {
+                var lines = txt.trim().split('\n');
+                lines.forEach(function(line) {
+                    if (!line) return;
+                    var wrapper = JSON.parse(line);
+                    if (!wrapper.message || processedMsgIds[wrapper.id]) return;
+                    processedMsgIds[wrapper.id] = true;
+                    var msg = JSON.parse(wrapper.message);
 
-                if (msg.type === 'NEW_ORDER' && isDriverMode && localStorage.getItem('koson_driver_ok') === 'yes') {
-                    if (takenOrders[msg.orderId] || isTripActive) return;
-                    var myType = localStorage.getItem('koson_driver_type') || 'eco';
-                    if (msg.tariffCode === 'cargo' && myType !== 'cargo') return;
-                    if (msg.tariffCode !== 'cargo' && myType === 'cargo') return;
+                    if (msg.type === 'ORDER_TAKEN') {
+                        takenOrders[msg.orderId] = true;
+                        if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
+                            document.getElementById('incomingOrderBox').style.display = 'none';
+                            currentPendingOrder = null;
+                        }
+                        if (!isDriverMode && currentOrderId === msg.orderId) {
+                            document.getElementById('orderStatusText').innerText = "✅ Haydovchi yo'lga chiqdi! Mashina: " + msg.driverCar + " | Tel: " + msg.driverPhone;
+                            speak("Haydovchi topildi, mashina yo'lga chiqdi");
+                        }
+                    }
 
-                    var distToClient = getDistanceKm(myDriverLat, myDriverLon, msg.lat, msg.lon);
-                    if (distToClient <= 2.5) {
-                        showOrderToDriver(msg, true, distToClient);
-                    } else {
-                        setTimeout(function() {
-                            if (!takenOrders[msg.orderId] && !isTripActive) showOrderToDriver(msg, false, distToClient);
-                        }, 20000);
+                    if (msg.type === 'DRIVER_ARRIVED') {
+                        if (!isDriverMode && currentOrderId === msg.orderId) {
+                            var box = document.getElementById('orderStatusBox');
+                            box.style.background = "#fff3cd";
+                            box.style.borderColor = "#f39c12";
+                            document.getElementById('orderStatusText').innerText = "🚕 MASHINANGIZ YETIB KELDI! Mashina: " + msg.driverCar + " | Tel: " + msg.driverPhone;
+                            speak("Mashinangiz yetib keldi, tashqariga chiqing");
+                        }
                     }
-                }
 
-                if (msg.type === 'ORDER_TAKEN') {
-                    takenOrders[msg.orderId] = true;
-                    if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
-                        document.getElementById('incomingOrderBox').style.display = 'none';
-                        currentPendingOrder = null;
+                    if (msg.type === 'ORDER_CANCELLED') {
+                        takenOrders[msg.orderId] = true;
+                        if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
+                            document.getElementById('incomingOrderBox').style.display = 'none';
+                            currentPendingOrder = null;
+                            speak("Mijoz buyurtmani bekor qildi");
+                        }
                     }
-                    if (!isDriverMode && currentOrderId === msg.orderId) {
-                        document.getElementById('orderStatusText').innerText = "✅ Haydovchi yo'lga chiqdi! Mashina: " + msg.driverCar + " | Tel: " + msg.driverPhone;
-                        speak("Haydovchi topildi, mashina yo'lga chiqdi");
-                    }
-                }
 
-                if (msg.type === 'DRIVER_ARRIVED') {
-                    if (!isDriverMode && currentOrderId === msg.orderId) {
-                        var box = document.getElementById('orderStatusBox');
-                        box.style.background = "#fff3cd";
-                        box.style.borderColor = "#f39c12";
-                        document.getElementById('orderStatusText').innerText = "🚕 MASHINANGIZ YETIB KELDI! Mashina: " + msg.driverCar + " | Tel: " + msg.driverPhone;
-                        speak("Mashinangiz yetib keldi, tashqariga chiqing");
-                    }
-                }
+                    if (msg.type === 'NEW_ORDER' && isDriverMode && localStorage.getItem('koson_driver_ok') === 'yes') {
+                        if (takenOrders[msg.orderId] || isTripActive) return;
+                        var myType = localStorage.getItem('koson_driver_type') || 'eco';
+                        if (msg.tariffCode === 'cargo' && myType !== 'cargo') return;
+                        if (msg.tariffCode !== 'cargo' && myType === 'cargo') return;
 
-                if (msg.type === 'ORDER_CANCELLED') {
-                    takenOrders[msg.orderId] = true;
-                    if (currentPendingOrder && currentPendingOrder.orderId === msg.orderId) {
-                        document.getElementById('incomingOrderBox').style.display = 'none';
-                        currentPendingOrder = null;
-                        speak("Mijoz buyurtmani bekor qildi");
+                        var distToClient = getDistanceKm(myDriverLat, myDriverLon, msg.lat, msg.lon);
+                        showOrderToDriver(msg, distToClient <= 2.5, distToClient);
                     }
-                }
-            } catch (err) {}
-        };
+                });
+            }).catch(function() {});
     }
-    startListening();
+    setInterval(checkMessages, 2500);
 
     function showOrderToDriver(order, isNearest, distKm) {
         if (takenOrders[order.orderId] || isTripActive) return;
         currentPendingOrder = order;
         document.getElementById('incomingOrderBox').style.display = 'block';
-        document.getElementById('orderPriorityBadge').innerText = isNearest ? ("⚡ ENG YAQIN ZAKAZ (" + distKm.toFixed(1) + " km)") : "📢 UMUMIY ZAKAZ";
+        document.getElementById('orderPriorityBadge').innerText = isNearest ? ("⚡ ENG YAQIN ZAKAZ (" + distKm.toFixed(1) + " km)") : "📢 YANGI ZAKAZ";
         document.getElementById('incOrderTitle').innerText = order.tariff + " — " + order.price;
         document.getElementById('incOrderDetails').innerText = "Mijoz telefoni: " + order.phone;
-        speak(isNearest ? "Yangi buyurtma keldi, siz eng yaqin haydovchisiz" : "Umumiy zakaz tushdi");
+        speak("Yangi buyurtma keldi");
     }
 
     function acceptOrder() {
@@ -264,8 +263,7 @@
         document.getElementById('activeOrderCard').style.display = 'block';
         document.getElementById('arrivedBtn').style.display = 'block';
         document.getElementById('activeOrderInfo').innerText = "📞 Mijoz: " + ord.phone + " | 🚗 Tarif: " + ord.tariff;
-        document.getElementById('activeMapLink').href = "https://maps.google." + "com/?q=" + ord.lat + "," + ord.lon;
-
+        document.getElementById('activeMapLink').href = proto + "maps.google." + "com/?q=" + ord.lat + "," + ord.lon;
 
         startTrip();
         speak("Buyurtma qabul qilindi, taksometr ishga tushdi");
@@ -291,6 +289,7 @@
             document.getElementById('driverWork').style.display = 'block';
             initDriverGPS();
             updateUI();
+            checkMessages();
         } else if (!isDriverMode && map) {
             setTimeout(function() { map.invalidateSize(); }, 200);
         }
@@ -326,6 +325,7 @@
             speak("Liniyaga chiqdingiz. Zakaz kutilmoqda");
             initDriverGPS();
             updateUI();
+            checkMessages();
         } else {
             alert("Noto'g'ri kod!");
         }
@@ -335,9 +335,8 @@
         var savedPhone = localStorage.getItem('koson_client_phone');
         if (savedPhone) document.getElementById('clientPhone').value = savedPhone;
         map = L.map('map', { zoomControl: false }).setView([39.0375, 65.5850], 15);
-                var u = 'https://server.' + 'arcgisonline' + '.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+        var u = proto + 'server.' + 'arcgisonline' + '.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
         L.tileLayer(u, { maxZoom: 19 }).addTo(map);
-
         findMyLocation();
         map.on('click', function(e) { setOrigin(e.latlng.lat, e.latlng.lng, "Xaritadan belgilangan joy"); });
     }
@@ -382,16 +381,15 @@
         currentOrderId = "ORD_" + Date.now();
 
         publishEvent({ type: 'NEW_ORDER', orderId: currentOrderId, phone: phone, tariff: tariffName, tariffCode: selectedTariff, price: price, lat: lat, lon: lon });
-        sendToTelegram("🚕 YANGI BUYURTMA :\nMijoz: " + phone + "\nTarif: " + tariffName + "\nLokatsiya: https://maps.google." + "com/?q=" + lat + "," + lon);
-
+        sendToTelegram("🚕 YANGI BUYURTMA :\nMijoz: " + phone + "\nTarif: " + tariffName + "\nLokatsiya: " + proto + "maps.google." + "com/?q=" + lat + "," + lon);
 
         var box = document.getElementById('orderStatusBox');
         box.style.background = "#e8f8f5";
         box.style.borderColor = "#27ae60";
         document.getElementById('orderFormBox').style.display = 'none';
         box.style.display = 'block';
-        document.getElementById('orderStatusText').innerText = "⏳ Eng yaqin haydovchi qidirilmoqda... (20 soniyada olmasa boshqa haydovchilarga tushadi)";
-        speak("Buyurtma yuborildi, eng yaqin haydovchi qidirilmoqda");
+        document.getElementById('orderStatusText').innerText = "⏳ Eng yaqin haydovchi qidirilmoqda...";
+        speak("Buyurtma yuborildi, haydovchi qidirilmoqda");
     }
 
     function cancelOrder() {
