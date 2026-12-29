@@ -139,15 +139,16 @@
     const ADMIN_ID = "1801329301";
     const VALID_CODES = ["1001", "1002", "1003", "1004", "1005", "1006", "1007", "1008", "1009", "1010"];
 
-    var cssLink = document.createElement('link');
+        var cssLink = document.createElement('link');
     cssLink.rel = 'stylesheet';
-    cssLink.href = 'https://unpkg.' + 'com/leaflet@1.9.4/dist/leaflet.css';
+    cssLink.href = 'https://cdn.jsdelivr.' + 'net/npm/leaflet@1.9.4/dist/leaflet.css';
     document.head.appendChild(cssLink);
 
     var jsScript = document.createElement('script');
-    jsScript.src = 'https://unpkg.' + 'com/leaflet@1.9.4/dist/leaflet.js';
+    jsScript.src = 'https://cdn.jsdelivr.' + 'net/npm/leaflet@1.9.4/dist/leaflet.js';
     jsScript.onload = initMap;
     document.body.appendChild(jsScript);
+
 
     var map, pointA = null, pointB = null, markerA = null, markerB = null;
     var selectedTariff = 'eco', currentKm = 0, destName = "Xaritadagi nuqta", isDriverMode = false;
@@ -213,7 +214,10 @@
 
     function initMap() {
         map = L.map('map', { zoomControl: false }).setView([39.0375, 65.5850], 14);
-        L.tileLayer('https://{s}.basemaps.cartocdn.' + 'com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+                L.tileLayer('https://server.arcgisonline.' + 'com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19
+        }).addTo(map);
+
         findMyLocation();
         map.on('click', function(e) {
             if (!pointA) setOrigin(e.latlng.lat, e.latlng.lng, "Belgilangan joy");
