@@ -4,78 +4,105 @@
     <meta charset="UTF-8">
     <meta name="google" content="notranslate">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Koson Taksi Ilovasi</title>
+    <title>Koson Taksi</title>
     <style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #121212; color: #fff; display: flex; flex-direction: column; height: 100vh; }
-        .tabs { display: flex; background: #1e1e1e; border-bottom: 2px solid #333; z-index: 1000; }
-        .tab { flex: 1; padding: 14px; text-align: center; font-weight: bold; cursor: pointer; color: #aaa; font-size: 15px; }
-        .tab.active { background: #f1c40f; color: #000; }
-        .screen { display: none; flex: 1; flex-direction: column; height: 100%; }
+        * { box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { margin: 0; padding: 0; background: #f4f6f9; color: #222; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        .header { background: #1e272e; color: #fff; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 18px; font-weight: bold; color: #f1c40f; }
+        .mode-btn { background: #34495e; color: #fff; border: none; padding: 6px 12px; border-radius: 20px; font-size: 12px; cursor: pointer; }
+        .screen { display: none; flex: 1; flex-direction: column; height: calc(100vh - 48px); }
         .screen.active { display: flex; }
-        #map { flex: 1; width: 100%; min-height: 300px; background: #e5e3df; }
-        .panel { background: #fff; color: #000; padding: 15px; border-radius: 15px 15px 0 0; z-index: 1000; }
-        .info { margin-bottom: 8px; font-size: 14px; }
-        .price { font-size: 20px; font-weight: bold; color: #27ae60; }
-        input { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 15px; }
-        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 5px; }
-        .btn-yellow { background: #f1c40f; color: #000; }
-        .btn-red { background: #e74c3c; color: #fff; font-size: 13px; padding: 8px; }
-        .taximeter-box { padding: 20px; text-align: center; flex: 1; display: flex; flex-direction: column; justify-content: center; }
-        .card { background: #1e1e1e; border-radius: 15px; padding: 20px; margin-bottom: 15px; }
-        .t-price { font-size: 40px; font-weight: bold; color: #2ecc71; margin: 10px 0; }
-        .grid { display: flex; justify-content: space-around; margin-top: 15px; }
-        .stat { background: #2c2c2c; padding: 12px; border-radius: 10px; width: 44%; }
-        .stat-val { font-size: 22px; font-weight: bold; color: #f1c40f; }
-        .stat-label { font-size: 12px; color: #aaa; margin-top: 4px; }
-        .status-bar { font-size: 14px; padding: 8px; border-radius: 8px; background: #2c2c2c; margin-bottom: 15px; color: #00d2ff; }
-        .btn-green { background: #2ecc71; color: #000; padding: 15px; font-size: 18px; }
-        .btn-stop { background: #e74c3c; color: #fff; padding: 15px; font-size: 18px; display: none; }
-        .btn-gray { background: #444; color: #fff; font-size: 14px; }
+        #map { flex: 1; width: 100%; background: #e5e3df; position: relative; }
+        .gps-btn { position: absolute; right: 15px; bottom: 20px; z-index: 999; background: #fff; border: none; width: 45px; height: 45px; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.3); font-size: 20px; }
+        .bottom-sheet { background: #fff; padding: 15px; border-radius: 20px 20px 0 0; box-shadow: 0 -4px 15px rgba(0,0,0,0.1); z-index: 1000; }
+        .point-box { background: #f1f2f6; padding: 10px; border-radius: 10px; margin-bottom: 8px; font-size: 14px; display: flex; justify-content: space-between; }
+        .quick-places { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
+        .chip { background: #dfe4ea; border: none; padding: 6px 12px; border-radius: 15px; font-size: 12px; white-space: nowrap; font-weight: bold; }
+        .tariffs { display: flex; gap: 10px; margin-bottom: 10px; }
+        .tariff { flex: 1; border: 2px solid #dfe4ea; border-radius: 12px; padding: 8px; text-align: center; }
+        .tariff.active { border-color: #f1c40f; background: #fffdf0; }
+        .t-cost { font-size: 16px; font-weight: bold; color: #27ae60; }
+        input { width: 100%; padding: 11px; border: 1px solid #ced6e0; border-radius: 10px; font-size: 15px; margin-bottom: 10px; }
+        .order-btn { width: 100%; padding: 14px; background: #f1c40f; color: #000; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; }
+        .driver-panel { background: #121212; color: #fff; padding: 20px; flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+        .t-card { background: #1e1e1e; border-radius: 16px; padding: 20px; margin-bottom: 15px; }
+        .big-sum { font-size: 40px; font-weight: bold; color: #2ecc71; margin: 10px 0; }
+        .stats { display: flex; justify-content: space-around; margin-top: 15px; }
+        .st-box { background: #2c2c2c; padding: 12px; border-radius: 10px; width: 45%; }
+        .st-val { font-size: 22px; font-weight: bold; color: #f1c40f; }
+        .d-btn { width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 17px; font-weight: bold; margin-top: 8px; }
     </style>
 </head>
 <body>
 
-<div class="tabs">
-    <div class="tab active" onclick="switchTab('client', this)">🚕 Mijoz</div>
-    <div class="tab" onclick="switchTab('driver', this)">📟 Taksometr</div>
+<div class="header">
+    <div class="logo">🚕 KOSON TAKSI</div>
+    <button class="mode-btn" id="switchBtn" onclick="toggleMode()">📟 Haydovchi rejimi</button>
 </div>
 
-<div id="client" class="screen active">
-    <div id="map"></div>
-    <div class="panel">
-        <div class="info" id="mStatus">1. Xaritadan <b>qayerdan</b> ketishingizni bosing</div>
-        <div class="info">Masofa: <b id="mDist">0</b> km | Taxminiy narx: <span class="price" id="mPrice">0 so'm</span></div>
-        <input type="tel" id="phone" placeholder="Telefon raqamingiz (+998...)" />
-        <button class="btn btn-yellow" onclick="orderTaxi()">🚕 Taksi chaqirish</button>
-        <button class="btn btn-red" onclick="resetMap()">Qaytadan tanlash</button>
+<div id="clientScreen" class="screen active">
+    <div id="map">
+        <button class="gps-btn" onclick="findMyLocation()">📍</button>
+    </div>
+    <div class="bottom-sheet">
+        <div class="point-box">
+            <span id="fromText">🟢 Qayerdan: <b>Joylashuv aniqlanmoqda...</b></span>
+            <span style="color:#0984e3; font-size:12px;" onclick="resetPoints()">Tozalash</span>
+        </div>
+        <div class="point-box">
+            <span id="toText">🔴 Qayerga: <b>Xaritadan yoki pastdan tanlang</b></span>
+        </div>
+
+        <div class="quick-places">
+            <button class="chip" onclick="setDest(39.0375, 65.5850, 'Koson Markaziy Bozor')">🛒 Koson Bozor</button>
+            <button class="chip" onclick="setDest(39.0432, 65.5785, 'Temir yo‘l Vokzali')">🚆 Vokzal</button>
+            <button class="chip" onclick="setDest(39.0310, 65.5920, 'Markaziy Kasalxona')">🏥 Kasalxona</button>
+            <button class="chip" onclick="setDest(39.0550, 65.5600, 'Pudina')">🏘 Pudina</button>
+            <button class="chip" onclick="setDest(39.0180, 65.6100, 'Guvalak')">🏘 Guvalak</button>
+        </div>
+
+        <div class="tariffs">
+            <div class="tariff active" id="tEco" onclick="selectTariff('eco')">
+                <div style="font-size:13px; font-weight:bold;">🚗 Ekonom</div>
+                <div class="t-cost" id="ecoPrice">5 000 so'm</div>
+            </div>
+            <div class="tariff" id="tComf" onclick="selectTariff('comf')">
+                <div style="font-size:13px; font-weight:bold;">🚘 Komfort</div>
+                <div class="t-cost" id="comfPrice">7 000 so'm</div>
+            </div>
+        </div>
+
+        <input type="tel" id="clientPhone" placeholder="Telefon raqamingiz (+998...)" />
+        <button class="order-btn" onclick="sendOrder()">🚕 TAKSI CHAQIRISH (<span id="distBadge">0 km</span>)</button>
     </div>
 </div>
 
-<div id="driver" class="screen">
-    <div class="taximeter-box">
-        <div class="status-bar" id="tStatus">Holat: Kutish rejimida (GPS tayyor)</div>
-        <div class="card">
-            <div style="color: #aaa; font-size: 13px;">JAMI TO‘LOV SUMMASI</div>
-            <div class="t-price" id="totalPrice">5 000 so'm</div>
-            <div class="grid">
-                <div class="stat">
-                    <div class="stat-val" id="distance">0.00 km</div>
-                    <div class="stat-label">Bosilgan masofa</div>
+<div id="driverScreen" class="screen">
+    <div class="driver-panel">
+        <div id="tStatus" style="color:#00d2ff; margin-bottom:10px;">GPS Taksometr tayyor</div>
+        <div class="t-card">
+            <div style="color:#aaa; font-size:13px;">TO‘LOV SUMMASI</div>
+            <div class="big-sum" id="totalPrice">5 000 so'm</div>
+            <div class="stats">
+                <div class="st-box">
+                    <div class="st-val" id="distance">0.00 km</div>
+                    <div style="font-size:12px; color:#aaa;">Masofa</div>
                 </div>
-                <div class="stat">
-                    <div class="stat-val" id="waitTime">00:00</div>
-                    <div class="stat-label">Kutish (3 daq bepul)</div>
+                <div class="st-box">
+                    <div class="st-val" id="waitTime">00:00</div>
+                    <div style="font-size:12px; color:#aaa;">Kutish (3 daq bepul)</div>
                 </div>
             </div>
-            <div style="margin-top: 12px; font-size: 13px; color: #888;">Tezlik: <span id="speed">0</span> km/soat</div>
         </div>
-        <button class="btn btn-green" id="startBtn" onclick="startTrip()">▶️ Safarni boshlash</button>
-        <button class="btn btn-stop" id="stopBtn" onclick="stopTrip()">⏹ Safarni yakunlash</button>
-        <button class="btn btn-gray" onclick="resetTrip()">🔄 Yangi mijoz (Nollash)</button>
+        <button class="d-btn" id="startBtn" style="background:#2ecc71; color:#000;" onclick="startTrip()">▶️ Safarni boshlash</button>
+        <button class="d-btn" id="stopBtn" style="background:#e74c3c; color:#fff; display:none;" onclick="stopTrip()">⏹ Safarni yakunlash</button>
+        <button class="d-btn" style="background:#444; color:#fff; font-size:14px;" onclick="resetTrip()">🔄 Yangi mijoz</button>
     </div>
 </div>
-
 <script>
+    const DISPATCHER_PHONE = "+998901234567";
+
     var cssLink = document.createElement('link');
     cssLink.rel = 'stylesheet';
     cssLink.href = 'https://unpkg.' + 'com/leaflet@1.9.4/dist/leaflet.css';
@@ -87,48 +114,85 @@
     document.body.appendChild(jsScript);
 
     var map, pointA = null, pointB = null, markerA = null, markerB = null;
+    var selectedTariff = 'eco', currentKm = 0, destName = "Xaritadagi nuqta", isDriverMode = false;
+
+    function toggleMode() {
+        isDriverMode = !isDriverMode;
+        document.getElementById('clientScreen').classList.toggle('active', !isDriverMode);
+        document.getElementById('driverScreen').classList.toggle('active', isDriverMode);
+        document.getElementById('switchBtn').innerText = isDriverMode ? "🚕 Mijoz rejimi" : "📟 Haydovchi rejimi";
+        if (!isDriverMode && map) setTimeout(() => map.invalidateSize(), 200);
+    }
 
     function initMap() {
-        map = L.map('map').setView([39.0375, 65.5850], 14);
-        L.tileLayer('https://{s}.tile.openstreetmap.' + 'org/{z}/{x}/{y}.png').addTo(map);
+        map = L.map('map', { zoomControl: false }).setView([39.0375, 65.5850], 14);
+        L.tileLayer('https://{s}.basemaps.cartocdn.' + 'com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+        findMyLocation();
         map.on('click', function(e) {
-            if (!pointA) {
-                pointA = e.latlng;
-                markerA = L.marker(pointA).addTo(map).bindPopup("Qayerdan").openPopup();
-                document.getElementById('mStatus').innerHTML = "2. Endi <b>qayerga</b> borishingizni bosing";
-            } else if (!pointB) {
-                pointB = e.latlng;
-                markerB = L.marker(pointB).addTo(map).bindPopup("Qayerga").openPopup();
-                var km = ((pointA.distanceTo(pointB) / 1000) * 1.3).toFixed(1);
-                var price = Math.round((5000 + (km * 2000)) / 500) * 500;
-                document.getElementById('mDist').innerText = km;
-                document.getElementById('mPrice').innerText = price.toLocaleString() + " so'm";
-                document.getElementById('mStatus').innerHTML = "✅ Manzil tanlandi! Raqamingizni kiriting.";
-            }
+            if (!pointA) setOrigin(e.latlng.lat, e.latlng.lng, "Xaritadan belgilangan joy");
+            else setDest(e.latlng.lat, e.latlng.lng, "Xaritadagi manzil");
         });
     }
 
-    function switchTab(tabName, el) {
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-        el.classList.add('active');
-        document.getElementById(tabName).classList.add('active');
-        if(tabName === 'client' && map) setTimeout(() => map.invalidateSize(), 200);
+    function findMyLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(pos) {
+                setOrigin(pos.coords.latitude, pos.coords.longitude, "Sizning joyingiz (GPS)");
+                map.setView([pos.coords.latitude, pos.coords.longitude], 15);
+            }, function() { setOrigin(39.0375, 65.5850, "Koson markazi"); });
+        }
     }
 
-    function resetMap() {
+    function setOrigin(lat, lng, label) {
+        pointA = L.latLng(lat, lng);
         if (markerA) map.removeLayer(markerA);
-        if (markerB) map.removeLayer(markerB);
-        pointA = null; pointB = null;
-        document.getElementById('mDist').innerText = "0";
-        document.getElementById('mPrice').innerText = "0 so'm";
-        document.getElementById('mStatus').innerHTML = "1. Xaritadan <b>qayerdan</b> ketishingizni bosing";
+        markerA = L.marker(pointA).addTo(map).bindPopup("Qayerdan: " + label).openPopup();
+        document.getElementById('fromText').innerHTML = "🟢 Qayerdan: <b>" + label + "</b>";
+        calcAll();
     }
 
-    function orderTaxi() {
-        var phone = document.getElementById('phone').value;
-        if (!pointA || !pointB || !phone) { alert("Manzil va telefon raqamni kiriting!"); return; }
-        alert("Buyurtma qabul qilindi! Tez orada haydovchi bog'lanadi.");
+    function setDest(lat, lng, label) {
+        if (!pointA) setOrigin(39.0375, 65.5850, "Koson markazi");
+        pointB = L.latLng(lat, lng); destName = label;
+        if (markerB) map.removeLayer(markerB);
+        markerB = L.marker(pointB).addTo(map).bindPopup("Qayerga: " + label).openPopup();
+        document.getElementById('toText').innerHTML = "🔴 Qayerga: <b>" + label + "</b>";
+        map.fitBounds(L.latLngBounds([pointA, pointB]), { padding: [40, 40] });
+        calcAll();
+    }
+
+    function resetPoints() {
+        if (markerB) map.removeLayer(markerB);
+        pointB = null; currentKm = 0;
+        document.getElementById('toText').innerHTML = "🔴 Qayerga: <b>Xaritadan yoki pastdan tanlang</b>";
+        document.getElementById('distBadge').innerText = "0 km";
+        document.getElementById('ecoPrice').innerText = "5 000 so'm";
+        document.getElementById('comfPrice').innerText = "7 000 so'm";
+    }
+
+    function selectTariff(type) {
+        selectedTariff = type;
+        document.getElementById('tEco').classList.toggle('active', type === 'eco');
+        document.getElementById('tComf').classList.toggle('active', type === 'comf');
+    }
+
+    function calcAll() {
+        if (!pointA || !pointB) return;
+        currentKm = ((pointA.distanceTo(pointB) / 1000) * 1.3).toFixed(1);
+        var eco = Math.round((5000 + (currentKm * 2000)) / 500) * 500;
+        var comf = Math.round((7000 + (currentKm * 2500)) / 500) * 500;
+        document.getElementById('distBadge').innerText = currentKm + " km";
+        document.getElementById('ecoPrice').innerText = eco.toLocaleString() + " so'm";
+        document.getElementById('comfPrice').innerText = comf.toLocaleString() + " so'm";
+    }
+
+    function sendOrder() {
+        var phone = document.getElementById('clientPhone').value;
+        if (!pointB || !phone) { alert("Manzil va telefon raqamni kiriting!"); return; }
+        var price = selectedTariff === 'eco' ? document.getElementById('ecoPrice').innerText : document.getElementById('comfPrice').innerText;
+        if (confirm("Buyurtma tayyor!\nManzil: " + destName + "\nNarx: " + price + "\n\nDispetcherga qo'ng'iroq qilamizmi?")) {
+            window.location.href = "tel:" + DISPATCHER_PHONE;
+        }
     }
 
     const BASE_PRICE = 5000, PRICE_PER_KM = 2000, FREE_WAIT_SEC = 180, WAIT_PRICE_MIN = 500;
@@ -140,11 +204,7 @@
         document.getElementById('startBtn').style.display = 'none';
         document.getElementById('stopBtn').style.display = 'block';
         document.getElementById('tStatus').innerText = "🟢 Safar ketmoqda (GPS kuzatuvda)";
-
-        timerId = setInterval(() => {
-            if (currentSpeed < 3) { totalWaitSeconds++; updateUI(); }
-        }, 1000);
-
+        timerId = setInterval(() => { if (currentSpeed < 3) { totalWaitSeconds++; updateUI(); } }, 1000);
         watchId = navigator.geolocation.watchPosition((pos) => {
             currentSpeed = pos.coords.speed ? (pos.coords.speed * 3.6) : 0;
             if (lastPos) {
@@ -167,13 +227,12 @@
         if (isRunning) stopTrip();
         lastPos = null; totalDistance = 0; totalWaitSeconds = 0; currentSpeed = 0;
         document.getElementById('startBtn').innerText = "▶️ Safarni boshlash";
-        document.getElementById('tStatus').innerText = "Holat: Kutish rejimida";
+        document.getElementById('tStatus').innerText = "GPS Taksometr tayyor";
         updateUI();
     }
 
     function updateUI() {
         document.getElementById('distance').innerText = totalDistance.toFixed(2) + " km";
-        document.getElementById('speed').innerText = Math.round(currentSpeed);
         let mins = Math.floor(totalWaitSeconds / 60), secs = totalWaitSeconds % 60;
         document.getElementById('waitTime').innerText = (mins < 10 ? "0" : "") + mins + ":" + (secs < 10 ? "0" : "") + secs;
         let chargeableWait = Math.max(0, totalWaitSeconds - FREE_WAIT_SEC);
